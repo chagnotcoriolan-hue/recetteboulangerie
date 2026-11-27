@@ -174,11 +174,11 @@
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-stone-50/90 text-stone-500 text-[11px] font-bold tracking-wider uppercase border-b border-stone-200/80">
-                                <th class="py-3 px-4">Ingrédient</th>
-                                <th class="py-3 px-4">Tarif</th>
-                                <th class="py-3 px-4">Énergie & Macros (100g/ml)</th>
-                                <th class="py-3 px-4 text-right">Actions</th>
+                            <tr class="bg-stone-50/90 text-stone-500 text-[9px] sm:text-[11px] font-bold tracking-wider uppercase border-b border-stone-200/80">
+                                <th class="py-2 px-2 sm:py-3 sm:px-4">Ingrédient</th>
+                                <th class="py-2 px-1.5 sm:py-3 sm:px-4">Tarif</th>
+                                <th class="py-2 px-1.5 sm:py-3 sm:px-4">Macros</th>
+                                <th class="py-2 px-2 sm:py-3 sm:px-4 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="ingredients-table-body" class="divide-y divide-stone-100 text-sm"></tbody>
@@ -1034,14 +1034,14 @@ function renderIngredientsTable() {
             document.getElementById('ingredient-count-badge').textContent = `${filtered.length} Ingrédient(s)`;
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="py-8 px-4 text-center text-stone-400 text-sm">Aucun ingrédient trouvé.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 px-3 text-center text-stone-400 text-xs">Aucun ingrédient trouvé.</td></tr>`;
                 return;
             }
 
             const unitBadgeMap = {
                 kg: { label: 'kg', cls: 'bg-amber-50 text-amber-800 border-amber-200/70' },
-                L: { label: 'Litre', cls: 'bg-sky-50 text-sky-800 border-sky-200/70' },
-                piece: { label: 'Pièce', cls: 'bg-purple-50 text-purple-800 border-purple-200/70' }
+                L: { label: 'L', cls: 'bg-sky-50 text-sky-800 border-sky-200/70' },
+                piece: { label: 'pce', cls: 'bg-purple-50 text-purple-800 border-purple-200/70' }
             };
 
             filtered.forEach(ing => {
@@ -1059,40 +1059,33 @@ function renderIngredientsTable() {
                 const fatPct = Math.max(0, 100 - protPct - carbPct);
 
                 tr.innerHTML = `
-                    <td class="py-3 px-4">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-8 h-8 rounded-lg bg-stone-100 group-hover:bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-extrabold flex-shrink-0 transition-colors">
-                                ${ing.name.charAt(0).toUpperCase()}
-                            </span>
-                            <div>
-                                <div class="font-bold text-stone-900 leading-tight">${ing.name}</div>
-                                <span class="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${unitInfo.cls}">${unitInfo.label}</span>
-                            </div>
-                        </div>
+                    <td class="py-2 px-2 sm:py-3 sm:px-4 align-middle">
+                        <div class="font-bold text-[11px] sm:text-sm text-stone-900 leading-tight break-words">${ing.name}</div>
+                        <span class="inline-block mt-0.5 text-[9px] font-semibold px-1.5 py-0.2 rounded border ${unitInfo.cls}">${unitInfo.label}</span>
                     </td>
-                    <td class="py-3 px-4 whitespace-nowrap">
-                        <div class="text-sm font-extrabold text-stone-900">${Number(ing.price).toFixed(2)} €</div>
-                        <div class="text-[11px] text-stone-500">par ${ing.unit === 'piece' ? 'pièce' : ing.unit}</div>
+                    <td class="py-2 px-1.5 sm:py-3 sm:px-4 align-middle">
+                        <div class="text-[11px] sm:text-sm font-extrabold text-stone-900 leading-tight">${Number(ing.price).toFixed(2)}€</div>
+                        <div class="text-[9px] sm:text-[11px] text-stone-500">/${ing.unit === 'piece' ? 'pce' : ing.unit}</div>
                     </td>
-                    <td class="py-3 px-4 min-w-[230px]">
-                        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                            <span class="px-2 py-0.5 rounded-md bg-stone-100 text-stone-800 font-bold">${kcal} kcal</span>
-                            <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold border border-blue-200/60">P ${prot}g</span>
-                            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200/60">G ${carb}g</span>
-                            <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 font-semibold border border-rose-200/60">L ${fat}g</span>
+                    <td class="py-2 px-1.5 sm:py-3 sm:px-4 align-middle">
+                        <div class="text-[10px] sm:text-xs font-bold text-stone-800 leading-tight">${kcal} kcal</div>
+                        <div class="flex flex-wrap gap-0.5 sm:gap-1 mt-0.5 text-[9px] sm:text-[10px] leading-none">
+                            <span class="px-1 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">P:${prot}</span>
+                            <span class="px-1 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">G:${carb}</span>
+                            <span class="px-1 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold">L:${fat}</span>
                         </div>
-                        <div class="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden flex mt-2" title="Répartition macros : P ${protPct}% / G ${carbPct}% / L ${fatPct}%">
+                        <div class="w-full h-1 bg-stone-100 rounded-full overflow-hidden flex mt-1">
                             <div style="width: ${protPct}%" class="bg-blue-500 h-full"></div>
                             <div style="width: ${carbPct}%" class="bg-emerald-500 h-full"></div>
                             <div style="width: ${fatPct}%" class="bg-rose-500 h-full"></div>
                         </div>
                     </td>
-                    <td class="py-3 px-4 text-right whitespace-nowrap">
-                        <div class="inline-flex items-center gap-1.5">
-                            <button onclick="openIngredientModal('${ing.id}')" class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-800 text-xs font-semibold transition-colors" title="Modifier">
+                    <td class="py-2 px-2 sm:py-3 sm:px-4 text-right align-middle">
+                        <div class="flex flex-col sm:inline-flex sm:flex-row items-center justify-end gap-1">
+                            <button onclick="openIngredientModal('${ing.id}')" class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-800 text-[10px] sm:text-xs transition-colors" title="Modifier">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
-                            <button onclick="deleteIngredient('${ing.id}')" class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-red-100 text-stone-500 hover:text-red-700 text-xs font-semibold transition-colors" title="Supprimer">
+                            <button onclick="deleteIngredient('${ing.id}')" class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-stone-100 hover:bg-red-100 text-stone-500 hover:text-red-700 text-[10px] sm:text-xs transition-colors" title="Supprimer">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         </div>
