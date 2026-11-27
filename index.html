@@ -99,7 +99,7 @@
 
         <!-- ================= RECIPES SECTION ================= -->
         <section id="tab-recipes" class="tab-content space-y-6">
-            <div id="recipes-list-view" class="space-y-6">
+            <div id="recipes-list" class="grid grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-stone-200/80">
                     <div>
                         <h2 class="text-xl font-bold text-stone-900">Mes Recettes & Fiches Techniques</h2>
@@ -958,44 +958,42 @@
             renderRecipesList();
         }
 
-        function renderRecipesList() {
-            const container = document.getElementById('recipes-list');
-            if (!container) return;
+function renderRecipesList() {
+    const container = document.getElementById('recipes-list');
+    if (!container) return;
 
-            const search = (document.getElementById('search-recipe')?.value || '').toLowerCase();
-            container.innerHTML = '';
+    const search = (document.getElementById('search-recipe')?.value || '').toLowerCase();
+    container.innerHTML = '';
 
-            const filtered = recipes.filter(r =>
-                r.name.toLowerCase().includes(search) || r.category.toLowerCase().includes(search)
-            );
+    const filtered = recipes.filter(r =>
+        r.name.toLowerCase().includes(search) || r.category.toLowerCase().includes(search)
+    );
 
-            if (filtered.length === 0) {
-                container.innerHTML = `<p class="col-span-full text-center text-stone-400 py-8">Aucune recette trouvée.</p>`;
-                return;
-            }
+    if (filtered.length === 0) {
+        container.innerHTML = `<p class="col-span-full text-center text-stone-400 py-6 text-sm">Aucune recette trouvée.</p>`;
+        return;
+    }
 
-            filtered.forEach(recipe => {
-                const card = document.createElement('div');
-                card.onclick = () => openRecipeDetail(recipe.id);
-                card.className = 'p-4 rounded-xl cursor-pointer border bg-white border-stone-200/80 hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between';
-                const summary = calculateRecipeTotals(recipe, 1);
+    filtered.forEach(recipe => {
+        const card = document.createElement('div');
+        card.onclick = () => openRecipeDetail(recipe.id);
+        card.className = 'p-2.5 rounded-xl cursor-pointer border bg-white border-stone-200/80 hover:border-amber-400 hover:shadow-sm transition-all flex flex-col justify-between min-h-[92px]';
+        const summary = calculateRecipeTotals(recipe, 1);
 
-                card.innerHTML = `
-                    <div>
-                        <div class="flex justify-between items-start">
-                            <span class="text-xs font-semibold px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200/50">${recipe.category}</span>
-                            <span class="text-xs font-bold text-stone-600">${summary.costPerPiece.toFixed(2)} € / pce</span>
-                        </div>
-                        <h3 class="font-bold text-base text-stone-900 mt-3">${recipe.name}</h3>
-                    </div>
-                    <div class="flex justify-between items-center text-xs text-stone-500 mt-4 pt-3 border-t border-stone-100">
-                        <span><i class="fa-solid fa-box text-stone-400 mr-1"></i> ${recipe.servings} pce(s)</span>
-                        <span class="font-semibold text-amber-700">Coût : ${summary.totalCost.toFixed(2)} € <i class="fa-solid fa-chevron-right ml-1 text-[10px]"></i></span>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
+        card.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/50 truncate">${recipe.category}</span>
+                <span class="text-[11px] font-bold text-stone-700 whitespace-nowrap">${summary.costPerPiece.toFixed(2)} €</span>
+            </div>
+            <h3 class="font-bold text-xs sm:text-sm text-stone-900 mt-1.5 line-clamp-2 leading-snug">${recipe.name}</h3>
+            <div class="flex justify-between items-center text-[11px] text-stone-500 mt-1.5 pt-1.5 border-t border-stone-100">
+                <span>${recipe.servings} pce(s)</span>
+                <span class="font-semibold text-amber-700">${summary.totalCost.toFixed(2)} €</span>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
 
         function filterRecipes() {
             renderRecipesList();
