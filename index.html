@@ -123,13 +123,25 @@
                 </div>
             </div>
 
-            <div id="recipe-detail-view" class="hidden space-y-4">
-                <div class="no-print">
-                    <button onclick="closeRecipeDetail()" class="inline-flex items-center space-x-2 px-4 py-2.5 bg-white hover:bg-stone-100 text-stone-700 font-semibold text-sm rounded-xl border border-stone-200 shadow-sm transition-all">
-                        <i class="fa-solid fa-arrow-left text-amber-600"></i>
-                        <span>Retour aux recettes</span>
-                    </button>
+            <div id="recipe-detail-view" onclick="if (event.target === this) closeRecipeDetail()" class="hidden fixed inset-0 z-40 bg-stone-900/65 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+                <div class="max-w-4xl mx-auto my-2 sm:my-6 space-y-3">
+                    <!-- Barre d'action supérieure sticky -->
+                    <div class="no-print sticky top-0 z-10 flex justify-between items-center bg-white/95 backdrop-blur px-4 py-2.5 rounded-xl border border-stone-200 shadow-md">
+                        <button onclick="closeRecipeDetail()" class="inline-flex items-center space-x-2 text-stone-700 hover:text-amber-700 font-semibold text-sm transition-all">
+                            <i class="fa-solid fa-arrow-left text-amber-600"></i>
+                            <span>Retour aux recettes</span>
+                        </button>
+                        <button onclick="closeRecipeDetail()" aria-label="Fermer" class="w-8 h-8 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- Conteneur de la fiche technique -->
+                    <div id="recipe-detail-card" class="bg-white rounded-2xl shadow-2xl border border-stone-200/80 overflow-hidden">
+                        <!-- Le contenu de la recette s'injecte ici -->
+                    </div>
                 </div>
+            </div>
 
                 <div id="recipe-detail-card" class="bg-white rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden"></div>
             </div>
@@ -942,21 +954,37 @@
             }
         }
 
-        function openRecipeDetail(id) {
+function openRecipeDetail(id) {
             activeRecipeId = id;
             currentBatchMultiplier = 1;
-            document.getElementById('recipes-list-view')?.classList.add('hidden');
-            document.getElementById('recipe-detail-view')?.classList.remove('hidden');
+
+            const detailView = document.getElementById('recipe-detail-view');
+            if (detailView) {
+                detailView.classList.remove('hidden');
+                detailView.scrollTop = 0;
+            }
+            document.body.classList.add('overflow-hidden');
+
             renderActiveRecipe();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function closeRecipeDetail() {
             activeRecipeId = null;
-            document.getElementById('recipes-list-view')?.classList.remove('hidden');
-            document.getElementById('recipe-detail-view')?.classList.add('hidden');
+
+            const detailView = document.getElementById('recipe-detail-view');
+            if (detailView) {
+                detailView.classList.add('hidden');
+            }
+            document.body.classList.remove('overflow-hidden');
+
             renderRecipesList();
         }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && activeRecipeId) {
+                closeRecipeDetail();
+            }
+        });
 
 function renderRecipesList() {
     const container = document.getElementById('recipes-list');
