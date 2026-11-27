@@ -30,6 +30,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Chart.js for Nutrition Breakdown -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,53 +44,62 @@
             .print-shadow-none { box-shadow: none !important; border: 1px solid #ccc !important; }
         }
     </style>
-	<link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="/manifest.json">
 </head>
 <body class="h-full flex flex-col text-stone-800">
 
- <!-- Top Navigation Header -->
-<header class="bg-amber-700 text-white shadow-lg no-print" style="padding-top: max(env(safe-area-inset-top), 1.5rem);">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-            <!-- Logo & Brand -->
-            <div class="flex items-center space-x-3 w-full md:w-auto justify-between md:justify-start">
-                <div class="w-10 h-10 rounded-xl bg-amber-600 flex items-center justify-center text-white text-xl shadow-lg shadow-amber-600/30 flex-shrink-0">
-                    <i class="fa-solid fa-wheat-awn"></i>
+    <!-- Top Navigation Header -->
+    <header class="bg-amber-700 text-white shadow-lg no-print" style="padding-top: max(env(safe-area-inset-top), 1.5rem);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <!-- Logo & Brand -->
+                <div class="flex items-center space-x-3 w-full md:w-auto justify-between md:justify-start">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-600 flex items-center justify-center text-white text-xl shadow-lg shadow-amber-600/30 flex-shrink-0">
+                            <i class="fa-solid fa-wheat-awn"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-lg leading-tight tracking-wide text-white">Mes recettes <span class="text-amber-300 font-light">Pro</span></h1>
+                            <p id="sync-status" class="text-xs text-amber-100">Supabase : non connecté</p>
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="font-bold text-lg leading-tight tracking-wide text-white">Mes recettes <span class="text-amber-300 font-light">Pro</span></h1>
-                    <p class="text-xs text-amber-100">Calculateur Coûts & Nutrition</p>
+
+                <!-- Navigation Tabs + Account -->
+                <div class="flex flex-wrap items-center justify-center gap-2 w-full md:w-auto">
+                    <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto pb-1 md:pb-0">
+                        <button id="tab-btn-recipes" onclick="switchTab('recipes')" class="nav-tab flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg font-medium text-sm bg-stone-800 text-white transition-all duration-200">
+                            <i class="fa-solid fa-book-open text-amber-300"></i>
+                            <span class="hidden sm:inline">Recettes</span>
+                        </button>
+                        <button id="tab-btn-ingredients" onclick="switchTab('ingredients')" class="nav-tab flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg font-medium text-sm text-stone-100 hover:text-white hover:bg-amber-800 transition-all duration-200">
+                            <i class="fa-solid fa-jar text-amber-300"></i>
+                            <span class="hidden sm:inline">Liste des ingrédients</span>
+                        </button>
+                        <button id="tab-btn-quick" onclick="switchTab('quick')" class="nav-tab flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg font-medium text-sm text-stone-100 hover:text-white hover:bg-amber-800 transition-all duration-200">
+                            <i class="fa-solid fa-calculator text-amber-300"></i>
+                            <span class="hidden sm:inline">Simulateur Rapide</span>
+                        </button>
+                    </nav>
+
+                    <button id="auth-btn" onclick="openAuthModal()" class="inline-flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-900/70 hover:bg-amber-900 text-amber-100 border border-amber-500/40 transition-all">
+                        <i class="fa-solid fa-user-circle"></i>
+                        <span id="auth-btn-label">Créer un compte / Connexion</span>
+                    </button>
+                    <button id="logout-btn" onclick="signOutUser()" class="hidden inline-flex items-center space-x-1 px-2.5 py-2 rounded-lg text-xs font-semibold bg-stone-900/50 hover:bg-stone-900 text-stone-200 transition-all" title="Déconnexion">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
                 </div>
             </div>
-
-            <!-- Navigation Tabs -->
-            <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto w-full md:w-auto justify-center pb-1 md:pb-0">
-                <button id="tab-btn-recipes" onclick="switchTab('recipes')" class="nav-tab active flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200">
-                    <i class="fa-solid fa-book-open text-amber-300"></i>
-                    <span class="hidden sm:inline">Recettes</span>
-                </button>
-                <button id="tab-btn-ingredients" onclick="switchTab('ingredients')" class="nav-tab flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg font-medium text-sm text-stone-100 hover:text-white hover:bg-amber-800 transition-all duration-200">
-                    <i class="fa-solid fa-jar text-amber-300"></i>
-                    <span class="hidden sm:inline">Liste des ingrédients</span>
-                </button>
-                <button id="tab-btn-quick" onclick="switchTab('quick')" class="nav-tab flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg font-medium text-sm text-stone-100 hover:text-white hover:bg-amber-800 transition-all duration-200">
-                    <i class="fa-solid fa-calculator text-amber-300"></i>
-                    <span class="hidden sm:inline">Simulateur Rapide</span>
-                </button>
-            </nav>
         </div>
-    </div>
-</header>
+    </header>
 
     <!-- Main Content Area -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24">
 
         <!-- ================= RECIPES SECTION ================= -->
         <section id="tab-recipes" class="tab-content space-y-6">
-            
-            <!-- VUE 1 : LISTE DES RECETTES -->
             <div id="recipes-list-view" class="space-y-6">
-                <!-- Header Bar with Controls -->
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-stone-200/80">
                     <div>
                         <h2 class="text-xl font-bold text-stone-900">Mes Recettes & Fiches Techniques</h2>
@@ -102,23 +113,17 @@
                     </div>
                 </div>
 
-                <!-- Barre de recherche & Grille des recettes -->
                 <div class="bg-white rounded-2xl shadow-sm border border-stone-200/80 p-4 sm:p-6 space-y-4">
                     <div class="relative max-w-md">
                         <i class="fa-solid fa-search absolute left-3.5 top-3 text-stone-400"></i>
                         <input type="text" id="search-recipe" oninput="filterRecipes()" placeholder="Rechercher une recette ou catégorie..." class="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50">
                     </div>
-                    
-                    <!-- Affichage en grille moderne sur toute la largeur -->
-                    <div id="recipes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <!-- Dynamic Recipe Cards populate here -->
-                    </div>
+
+                    <div id="recipes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
             </div>
 
-            <!-- VUE 2 : PAGE DÉTAIL DE LA RECETTE (Masquée par défaut) -->
             <div id="recipe-detail-view" class="hidden space-y-4">
-                <!-- Bouton Retour -->
                 <div class="no-print">
                     <button onclick="closeRecipeDetail()" class="inline-flex items-center space-x-2 px-4 py-2.5 bg-white hover:bg-stone-100 text-stone-700 font-semibold text-sm rounded-xl border border-stone-200 shadow-sm transition-all">
                         <i class="fa-solid fa-arrow-left text-amber-600"></i>
@@ -126,12 +131,8 @@
                     </button>
                 </div>
 
-                <!-- Conteneur de la fiche technique -->
-                <div id="recipe-detail-card" class="bg-white rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden">
-                    <!-- Le contenu de la recette s'injecte ici -->
-                </div>
+                <div id="recipe-detail-card" class="bg-white rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden"></div>
             </div>
-
         </section>
 
         <!-- ================= INGREDIENTS MERCURIALE SECTION ================= -->
@@ -147,7 +148,6 @@
                 </button>
             </div>
 
-            <!-- Ingredients Table -->
             <div class="bg-white rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden">
                 <div class="p-4 border-b border-stone-100 flex flex-col sm:flex-row justify-between items-center gap-3">
                     <div class="relative w-full sm:w-72">
@@ -172,9 +172,7 @@
                                 <th class="py-3 px-4 text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="ingredients-table-body" class="divide-y divide-stone-100 text-sm">
-                            <!-- Ingrédients injectés en JS -->
-                        </tbody>
+                        <tbody id="ingredients-table-body" class="divide-y divide-stone-100 text-sm"></tbody>
                     </table>
                 </div>
             </div>
@@ -188,7 +186,6 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Inputs Card -->
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-200/80 space-y-4">
                     <h3 class="font-bold text-stone-800 border-b pb-2 flex items-center space-x-2">
                         <i class="fa-solid fa-sliders text-amber-600"></i>
@@ -224,7 +221,6 @@
                     </div>
                 </div>
 
-                <!-- Simulation Result Card -->
                 <div class="bg-stone-900 text-white p-6 rounded-2xl shadow-xl flex flex-col justify-between space-y-6 relative overflow-hidden">
                     <div class="absolute -right-8 -bottom-8 text-stone-800 text-9xl opacity-20 pointer-events-none">
                         <i class="fa-solid fa-calculator"></i>
@@ -262,9 +258,44 @@
         </section>
     </main>
 
+    <!-- ================= MODAL: AUTH (SIGN UP / SIGN IN) ================= -->
+    <div id="authModal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 bg-stone-900 text-white flex justify-between items-center">
+                <h3 id="auth-modal-title" class="font-bold text-base flex items-center space-x-2">
+                    <i class="fa-solid fa-cloud text-amber-500"></i>
+                    <span>Compte Supabase</span>
+                </h3>
+                <button onclick="setAuthModalVisible(false)" class="text-stone-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-2 p-1 bg-stone-100 rounded-xl">
+                    <button type="button" id="mode-signup-btn" onclick="setAuthMode('signup')" class="py-2 text-xs font-bold rounded-lg bg-amber-600 text-white">Créer un compte</button>
+                    <button type="button" id="mode-login-btn" onclick="setAuthMode('login')" class="py-2 text-xs font-bold rounded-lg text-stone-600">Se connecter</button>
+                </div>
+
+                <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Adresse e-mail</label>
+                        <input type="email" id="auth-email" required placeholder="vous@exemple.fr" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Mot de passe</label>
+                        <input type="password" id="auth-password" required minlength="6" placeholder="Minimum 6 caractères" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <p id="auth-feedback" class="text-xs text-red-600 min-h-[1rem]"></p>
+                    <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-md transition-all">
+                        Créer mon compte et synchroniser
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= MODAL: INGREDIENT FORM ================= -->
     <div id="modal-ingredient" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-fade-in">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
             <div class="px-6 py-4 bg-stone-900 text-white flex justify-between items-center">
                 <h3 id="modal-ingredient-title" class="font-bold text-base flex items-center space-x-2">
                     <i class="fa-solid fa-jar text-amber-500"></i>
@@ -275,7 +306,7 @@
 
             <form id="ingredient-form" onsubmit="saveIngredient(event)" class="p-6 space-y-4">
                 <input type="hidden" id="ing-id">
-                
+
                 <div>
                     <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Nom de l'ingrédient</label>
                     <input type="text" id="ing-name" required placeholder="Ex: Beurre AOP 82%" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
@@ -339,7 +370,6 @@
             <form id="recipe-form" onsubmit="saveRecipe(event)" class="p-6 space-y-6">
                 <input type="hidden" id="recipe-id">
 
-                <!-- Meta Info -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="md:col-span-2">
                         <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Nom de la Recette</label>
@@ -375,13 +405,11 @@
                     </div>
                 </div>
 
-                <!-- Baking info field -->
                 <div>
                     <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Consignes & Paramètres de Cuisson</label>
                     <input type="text" id="recipe-baking" placeholder="Ex: 20 mn @ 250°C puis 25 mn @ 200°C" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                 </div>
 
-                <!-- Ingredients Selection List -->
                 <div>
                     <div class="flex justify-between items-center mb-2">
                         <label class="block text-xs font-bold text-stone-700 uppercase">Composition de la Recette</label>
@@ -391,12 +419,9 @@
                         </button>
                     </div>
 
-                    <div class="space-y-2 max-h-56 overflow-y-auto pr-1" id="recipe-ingredients-inputs">
-                        <!-- Dynamic Input Rows inserted via JS -->
-                    </div>
+                    <div class="space-y-2 max-h-56 overflow-y-auto pr-1" id="recipe-ingredients-inputs"></div>
                 </div>
 
-                <!-- Instructions -->
                 <div>
                     <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Procédé de Fabrication / Remarques</label>
                     <textarea id="recipe-instructions" rows="3" placeholder="Description des étapes, pétrissage, repos..." class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
@@ -410,9 +435,16 @@
         </div>
     </div>
 
-    <!-- JavaScript Application Logic -->
     <script>
-        let ingredients = [
+        const SUPABASE_URL = 'https://VOTRE-PROJET.supabase.co';
+        const SUPABASE_ANON_KEY = 'VOTRE-CLE-ANON-PUBLIQUE';
+        const TABLE_NAME = 'user_recipes_data';
+
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        let currentUser = null;
+        let authMode = 'signup';
+
+        const DEFAULT_INGREDIENTS = [
             { id: '1', name: 'Beurre', price: 12.50, unit: 'kg', calories: 717, protein: 0.8, carbs: 0.1, fat: 81.0 },
             { id: '2', name: 'Sucre complet', price: 2.42, unit: 'kg', calories: 377, protein: 0.8, carbs: 93.0, fat: 0.0 },
             { id: '3', name: 'Sucre blanc', price: 1.50, unit: 'kg', calories: 400, protein: 0.0, carbs: 100.0, fat: 0.0 },
@@ -454,617 +486,488 @@
             { id: '39', name: 'Farine de seigle', price: 2.90, unit: 'kg', calories: 338, protein: 9.0, carbs: 74.0, fat: 1.7 },
             { id: '40', name: 'Farine Manitoba', price: 7.22, unit: 'kg', calories: 355, protein: 14.0, carbs: 70.0, fat: 1.2 },
             { id: '41', name: 'Jaune d\'oeuf', price: 11.22, unit: 'kg', calories: 322, protein: 16.0, carbs: 0.6, fat: 27.0 },
-			{ id: '42', name: 'Epice pain', price: 10, unit: 'kg', calories: 0, protein: 0, carbs: 0, fat: 0 },
-			{ id: '43', name: 'Poudre de noisette', price: 37, unit: 'kg', calories: 628, protein: 15.0, carbs: 17.0, fat: 61.0 },
-			{ id: '44', name: 'Blanc d\'oeuf', price: 5.00, unit: 'kg', calories: 47, protein: 10.0, carbs: 1.0, fat: 0.17 },
-			{ id: '45', name: 'Farine petit épeautre', price: 6.45, unit: 'kg', calories: 350, protein: 10.0, carbs: 72.0, fat: 0.17 },
-		];
+            { id: '42', name: 'Epice pain', price: 10, unit: 'kg', calories: 0, protein: 0, carbs: 0, fat: 0 },
+            { id: '43', name: 'Poudre de noisette', price: 37, unit: 'kg', calories: 628, protein: 15.0, carbs: 17.0, fat: 61.0 },
+            { id: '44', name: 'Blanc d\'oeuf', price: 5.00, unit: 'kg', calories: 47, protein: 10.0, carbs: 1.0, fat: 0.17 },
+            { id: '45', name: 'Farine petit épeautre', price: 6.45, unit: 'kg', calories: 350, protein: 10.0, carbs: 72.0, fat: 0.17 },
+        ];
 
-
-
-        let recipes = [
+        const DEFAULT_RECIPES = [
             {
-                id: 'r1',
-                name: 'Pâte sucrée',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 70,
-                vat: 5.5,
+                id: 'r1', name: 'Pâte sucrée', category: 'Pâtisserie', servings: 1, margin: 70, vat: 5.5,
                 baking: '20 mn @ 180°C si pâte seule',
                 instructions: 'Sabler le beurre avec les sucres, le sel, et la poudre d\'amande. Incorporer les oeufs. Incorporer la farine sans trop travailler la pâte.',
                 items: [
-                    { ingredientId: '1', quantity: 110 },
-                    { ingredientId: '2', quantity: 45 },
-                    { ingredientId: '3', quantity: 45 },
-                    { ingredientId: '4', quantity: 56 },
-                    { ingredientId: '5', quantity: 2 },
-                    { ingredientId: '6', quantity: 30 },
-                    { ingredientId: '7', quantity: 250 }
+                    { ingredientId: '1', quantity: 110 }, { ingredientId: '2', quantity: 45 }, { ingredientId: '3', quantity: 45 },
+                    { ingredientId: '4', quantity: 56 }, { ingredientId: '5', quantity: 2 }, { ingredientId: '6', quantity: 30 }, { ingredientId: '7', quantity: 250 }
                 ]
             },
             {
-                id: 'r2',
-                name: 'Flan vanille',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r2', name: 'Flan vanille', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '45 mn pour Ø20H6 - 53 mn pour Ø24H6 @ 190°C',
                 instructions: 'Chauffer le lait avec la vanille et moitié du sucre. Blanchir les oeufs avec l\'autre moitié du sucre et la fécule. Verser le lait chaud, épaissir sur le feu puis incorporer le beurre. Incorporer la crème après refroidissement.',
                 items: [
-                    { ingredientId: 'r1', quantity: 500 },					
-                    { ingredientId: '8', quantity: 885 },
-                    { ingredientId: '9', quantity: 1 },
-                    { ingredientId: '4', quantity: 300 },
-                    { ingredientId: '3', quantity: 135 },
-                    { ingredientId: '10', quantity: 70 },
-                    { ingredientId: '11', quantity: 165 },
-                    { ingredientId: '1', quantity: 70 }
+                    { ingredientId: 'r1', quantity: 500 }, { ingredientId: '8', quantity: 885 }, { ingredientId: '9', quantity: 1 },
+                    { ingredientId: '4', quantity: 300 }, { ingredientId: '3', quantity: 135 }, { ingredientId: '10', quantity: 70 },
+                    { ingredientId: '11', quantity: 165 }, { ingredientId: '1', quantity: 70 }
                 ]
             },
             {
-                id: 'r3',
-                name: 'Gaufre liégeoise',
-                category: 'Viennoiserie',
-                servings: 12,
-                margin: 70,
-                vat: 5.5,
+                id: 'r3', name: 'Gaufre liégeoise', category: 'Viennoiserie', servings: 12, margin: 70, vat: 5.5,
                 baking: 'Plaque gaufrier 3-4 mn',
                 instructions: 'Pétrir la farine, les oeufs, le lait, le sel et la levure. Incorporer le beurre. Pointage 1-2h. Puis ajouter le sucre perlé délicatement à la fin. Faire des boules de 100g',
                 items: [
-                    { ingredientId: '1', quantity: 250 },
-                    { ingredientId: '12', quantity: 35 },
-                    { ingredientId: '4', quantity: 100 },
-                    { ingredientId: '5', quantity: 4 },
-                    { ingredientId: '13', quantity: 8 },
-                    { ingredientId: '7', quantity: 500 },
-                    { ingredientId: '14', quantity: 160 },
-                    { ingredientId: '8', quantity: 250 }
+                    { ingredientId: '1', quantity: 250 }, { ingredientId: '12', quantity: 35 }, { ingredientId: '4', quantity: 100 },
+                    { ingredientId: '5', quantity: 4 }, { ingredientId: '13', quantity: 8 }, { ingredientId: '7', quantity: 500 },
+                    { ingredientId: '14', quantity: 160 }, { ingredientId: '8', quantity: 250 }
                 ]
             },
             {
-                id: 'r4',
-                name: 'Cake citron',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 70,
-                vat: 5.5,
+                id: 'r4', name: 'Cake citron', category: 'Pâtisserie', servings: 1, margin: 70, vat: 5.5,
                 baking: '40 mn @ 180°C',
                 instructions: 'Fouetter les oeufs et le sucre avec le zest. Ajouter la crème, la farine et la levure, puis le rhum et enfin le beurre fondu.',
                 items: [
-                    { ingredientId: '1', quantity: 65 },
-                    { ingredientId: '3', quantity: 150 },
-                    { ingredientId: '4', quantity: 150 },
-                    { ingredientId: '5', quantity: 1 },
-                    { ingredientId: '15', quantity: 1 },
-                    { ingredientId: '7', quantity: 190 },
-                    { ingredientId: '11', quantity: 95 },
-                    { ingredientId: '16', quantity: 30 }
+                    { ingredientId: '1', quantity: 65 }, { ingredientId: '3', quantity: 150 }, { ingredientId: '4', quantity: 150 },
+                    { ingredientId: '5', quantity: 1 }, { ingredientId: '15', quantity: 1 }, { ingredientId: '7', quantity: 190 },
+                    { ingredientId: '11', quantity: 95 }, { ingredientId: '16', quantity: 30 }
                 ]
             },
             {
-                id: 'r5',
-                name: 'Madeleine',
-                category: 'Pâtisserie',
-                servings: 15,
-                margin: 75,
-                vat: 5.5,
+                id: 'r5', name: 'Madeleine', category: 'Pâtisserie', servings: 15, margin: 75, vat: 5.5,
                 baking: '4 mn @ 200°C puis 6 mn @ 180°C',
                 instructions: 'Mélanger oeufs, sucre et miel. Ajouter la farine et la levure, puis le beurre noisette. Repos au frais obligatoire avant cuisson.',
                 items: [
-                    { ingredientId: '1', quantity: 150 },
-                    { ingredientId: '3', quantity: 120 },
-                    { ingredientId: '4', quantity: 100 },
-                    { ingredientId: '17', quantity: 15 },
-                    { ingredientId: '18', quantity: 5 },
-                    { ingredientId: '7', quantity: 150 }
+                    { ingredientId: '1', quantity: 150 }, { ingredientId: '3', quantity: 120 }, { ingredientId: '4', quantity: 100 },
+                    { ingredientId: '17', quantity: 15 }, { ingredientId: '18', quantity: 5 }, { ingredientId: '7', quantity: 150 }
                 ]
             },
             {
-                id: 'r6',
-                name: 'Brioche',
-                category: 'Viennoiserie',
-                servings: 1,
-                margin: 70,
-                vat: 5.5,
+                id: 'r6', name: 'Brioche', category: 'Viennoiserie', servings: 1, margin: 70, vat: 5.5,
                 baking: '25 mn @ 170°C',
                 instructions: 'Pétrir farine, sucre, sel, levure et oeufs. Incorporer le beurre en dés quand la pâte se décolle. Pousse et cuisson.',
                 items: [
-                    { ingredientId: '7', quantity: 320 },
-                    { ingredientId: '1', quantity: 130 },
-                    { ingredientId: '4', quantity: 200 },
-                    { ingredientId: '3', quantity: 40 },
-                    { ingredientId: '13', quantity: 5 },
-                    { ingredientId: '5', quantity: 7 }
+                    { ingredientId: '7', quantity: 320 }, { ingredientId: '1', quantity: 130 }, { ingredientId: '4', quantity: 200 },
+                    { ingredientId: '3', quantity: 40 }, { ingredientId: '13', quantity: 5 }, { ingredientId: '5', quantity: 7 }
                 ]
             },
             {
-                id: 'r7',
-                name: 'Pain de campagne',
-                category: 'Boulangerie',
-                servings: 4,
-                margin: 80,
-                vat: 5.5,
+                id: 'r7', name: 'Pain de campagne', category: 'Boulangerie', servings: 4, margin: 80, vat: 5.5,
                 baking: '20 mn @ 250°C puis 25 mn @ 200°C',
                 instructions: 'Mélanger eau, farine T80, levain et fleur de sel. Pétrissage doux, pointage 3h, appret 1h15.',
                 items: [
-                    { ingredientId: '19', quantity: 1270 },
-                    { ingredientId: '20', quantity: 1905 },
-                    { ingredientId: '21', quantity: 34 },
-                    { ingredientId: '22', quantity: 381 }
+                    { ingredientId: '19', quantity: 1270 }, { ingredientId: '20', quantity: 1905 }, { ingredientId: '21', quantity: 34 }, { ingredientId: '22', quantity: 381 }
                 ]
             },
             {
-                id: 'r8',
-                name: 'Cookie',
-                category: 'Pâtisserie',
-                servings: 12,
-                margin: 75,
-                vat: 5.5,
+                id: 'r8', name: 'Cookie', category: 'Pâtisserie', servings: 12, margin: 75, vat: 5.5,
                 baking: '12 mn @ 180°C',
                 instructions: 'Crémer le beurre avec les sucres. Ajouter l\'oeuf, puis les poudres (farine, fécule, sel, levure) et enfin le chocolat noir.',
                 items: [
-                    { ingredientId: '1', quantity: 230 },
-                    { ingredientId: '4', quantity: 100 },
-                    { ingredientId: '7', quantity: 375 },
-                    { ingredientId: '3', quantity: 50 },
-                    { ingredientId: '23', quantity: 110 },
-                    { ingredientId: '5', quantity: 3 },
-                    { ingredientId: '18', quantity: 3 },
-                    { ingredientId: '24', quantity: 350 },
-                    { ingredientId: '10', quantity: 3 }
+                    { ingredientId: '1', quantity: 230 }, { ingredientId: '4', quantity: 100 }, { ingredientId: '7', quantity: 375 },
+                    { ingredientId: '3', quantity: 50 }, { ingredientId: '23', quantity: 110 }, { ingredientId: '5', quantity: 3 },
+                    { ingredientId: '18', quantity: 3 }, { ingredientId: '24', quantity: 350 }, { ingredientId: '10', quantity: 3 }
                 ]
             },
             {
-                id: 'r9',
-                name: 'Brownie levain',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 70,
-                vat: 5.5,
+                id: 'r9', name: 'Brownie levain', category: 'Pâtisserie', servings: 1, margin: 70, vat: 5.5,
                 baking: '20 mn @ 200°C',
                 instructions: 'Fondre le chocolat avec le beurre. Fouetter les oeufs et le sucre complet. Ajouter le levain puis le chocolat.',
                 items: [
-                    { ingredientId: '24', quantity: 113 },
-                    { ingredientId: '2', quantity: 220 },
-                    { ingredientId: '1', quantity: 95 },
-                    { ingredientId: '4', quantity: 150 },
-                    { ingredientId: '22', quantity: 150 }
+                    { ingredientId: '24', quantity: 113 }, { ingredientId: '2', quantity: 220 }, { ingredientId: '1', quantity: 95 },
+                    { ingredientId: '4', quantity: 150 }, { ingredientId: '22', quantity: 150 }
                 ]
             },
             {
-                id: 'r10',
-                name: 'Crème d\'amandes au citron',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 70,
-                vat: 5.5,
+                id: 'r10', name: 'Crème d\'amandes au citron', category: 'Pâtisserie', servings: 1, margin: 70, vat: 5.5,
                 baking: 'Cuisson intégrée en tarte',
                 instructions: 'Crémer le beurre et le sucre glace. Ajouter la poudre d\'amande, les oeufs et le zest de citron.',
                 items: [
-                    { ingredientId: '6', quantity: 50 },
-                    { ingredientId: '1', quantity: 50 },
-                    { ingredientId: '31', quantity: 50 },
-                    { ingredientId: '4', quantity: 30 },
-                    { ingredientId: '32', quantity: 1 }
+                    { ingredientId: '6', quantity: 50 }, { ingredientId: '1', quantity: 50 }, { ingredientId: '31', quantity: 50 },
+                    { ingredientId: '4', quantity: 30 }, { ingredientId: '32', quantity: 1 }
                 ]
             },
             {
-                id: 'r11',
-                name: 'Ganache vanille',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 70,
-                vat: 5.5,
+                id: 'r11', name: 'Ganache vanille', category: 'Pâtisserie', servings: 1, margin: 70, vat: 5.5,
                 baking: 'Sans cuisson',
                 instructions: 'Chauffer la crème avec la vanille. Emulsionner sur le chocolat blanc et le beurre. Ajouter les framboises au montage.',
                 items: [
-                    { ingredientId: '30', quantity: 75 },
-                    { ingredientId: '1', quantity: 75 },
-                    { ingredientId: '25', quantity: 150 },
-                    { ingredientId: '9', quantity: 1 },
-                    { ingredientId: '29', quantity: 5 },
-                    { ingredientId: '28', quantity: 187.5 }
+                    { ingredientId: '30', quantity: 75 }, { ingredientId: '1', quantity: 75 }, { ingredientId: '25', quantity: 150 },
+                    { ingredientId: '9', quantity: 1 }, { ingredientId: '29', quantity: 5 }, { ingredientId: '28', quantity: 187.5 }
                 ]
             },
             {
-                id: 'r12',
-                name: 'Fondant chocolat',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r12', name: 'Fondant chocolat', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '40 mn @ 145°C',
                 instructions: 'Fondre chocolats et beurre au bain-marie. Blanchir oeufs et sucre. Mélanger tout doucement avec la farine, le cacao et la fleur de sel.',
                 items: [
-                    { ingredientId: '4', quantity: 300 },
-                    { ingredientId: '3', quantity: 130 },
-                    { ingredientId: '7', quantity: 100 },
-                    { ingredientId: '24', quantity: 200 },
-                    { ingredientId: '33', quantity: 200 },
-                    { ingredientId: '1', quantity: 200 },
-                    { ingredientId: '21', quantity: 6 },
-                    { ingredientId: '34', quantity: 5 }
+                    { ingredientId: '4', quantity: 300 }, { ingredientId: '3', quantity: 130 }, { ingredientId: '7', quantity: 100 },
+                    { ingredientId: '24', quantity: 200 }, { ingredientId: '33', quantity: 200 }, { ingredientId: '1', quantity: 200 },
+                    { ingredientId: '21', quantity: 6 }, { ingredientId: '34', quantity: 5 }
                 ]
             },
             {
-                id: 'r13',
-                name: 'Flan pistache',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r13', name: 'Flan pistache', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '45 à 53 mn @ 190°C',
                 instructions: 'Incorporer le praliné de pistache une fois l\'appareil réalisé .',
                 items: [
-                    { ingredientId: 'r1', quantity: 500 },					
-                    { ingredientId: 'r21', quantity: 150 },
-                    { ingredientId: '3', quantity: 60 },
-                    { ingredientId: '10', quantity: 70 },
-                    { ingredientId: '11', quantity: 165 },
-                    { ingredientId: '8', quantity: 885 },
-                    { ingredientId: '4', quantity: 250 }
+                    { ingredientId: 'r1', quantity: 500 }, { ingredientId: 'r21', quantity: 150 }, { ingredientId: '3', quantity: 60 },
+                    { ingredientId: '10', quantity: 70 }, { ingredientId: '11', quantity: 165 }, { ingredientId: '8', quantity: 885 }, { ingredientId: '4', quantity: 250 }
                 ]
             },
             {
-                id: 'r14',
-                name: 'Flan sésame noir',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r14', name: 'Flan sésame noir', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '45 à 53 mn @ 190°C',
                 instructions: 'Incorporer la pâte de sésame noir une fois l\'appareil réalisé.',
                 items: [
-	                { ingredientId: 'r1', quantity: 500 },				
-                    { ingredientId: 'r22', quantity: 100 },
-                    { ingredientId: '3', quantity: 135 },
-                    { ingredientId: '10', quantity: 70 },
-                    { ingredientId: '11', quantity: 165 },
-                    { ingredientId: '8', quantity: 885 },
-                    { ingredientId: '4', quantity: 250 }
+                    { ingredientId: 'r1', quantity: 500 }, { ingredientId: 'r22', quantity: 100 }, { ingredientId: '3', quantity: 135 },
+                    { ingredientId: '10', quantity: 70 }, { ingredientId: '11', quantity: 165 }, { ingredientId: '8', quantity: 885 }, { ingredientId: '4', quantity: 250 }
                 ]
             },
             {
-                id: 'r15',
-                name: 'Flan praliné noisette',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r15', name: 'Flan praliné noisette', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '45 à 53 mn @ 190°C',
                 instructions: 'Incorporer le praliné une fois l\'appareil réalisé.',
                 items: [
-	                { ingredientId: 'r1', quantity: 500 },					
-                    { ingredientId: 'r20', quantity: 150 },
-                    { ingredientId: '3', quantity: 60 },
-                    { ingredientId: '10', quantity: 70 },
-                    { ingredientId: '11', quantity: 165 },
-                    { ingredientId: '8', quantity: 885 },
-                    { ingredientId: '4', quantity: 250 }
+                    { ingredientId: 'r1', quantity: 500 }, { ingredientId: 'r20', quantity: 150 }, { ingredientId: '3', quantity: 60 },
+                    { ingredientId: '10', quantity: 70 }, { ingredientId: '11', quantity: 165 }, { ingredientId: '8', quantity: 885 }, { ingredientId: '4', quantity: 250 }
                 ]
             },
             {
-                id: 'r16',
-                name: 'Pain d\'épice',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r16', name: 'Pain d\'épice', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '3 heures @ 130°C',
                 instructions: 'Détendre pate mere avec 2/3 eau. Ajouter le restant eau, poudre a lever et farine.',
                 items: [
-                    { ingredientId: 'r26', quantity: 586 },
-                    { ingredientId: '39', quantity: 5.8 },
-                    { ingredientId: '18', quantity: 4 },
-                    { ingredientId: '19', quantity: 54 }					
+                    { ingredientId: 'r26', quantity: 586 }, { ingredientId: '39', quantity: 5.8 }, { ingredientId: '18', quantity: 4 }, { ingredientId: '19', quantity: 54 }
                 ]
             },
-			{
-			id: 'r17',
-			name: 'Brioche au levain gianduja',
-			category: 'Viennoiserie',
-			servings: 1,
-			margin: 70,
-			vat: 5.5,
-			baking: '55-65 min @ 150-155°C au four ventilé (Température à cœur : 93°C)',
-			instructions: "1. Mélanger le miel et l'eau à 20°C pour dissoudre le miel.\n2. Ajouter le levain, la farine et pétrir pour créer un excellent réseau de gluten (15').\n3. Ajouter les jaunes en deux ou trois fois en restructurant parfaitement le réseau entre chaque ajout (15' environ).\n4. Ajouter le sucre en deux fois (8').\n5. Ajouter le sel (2').\n6. Incorporer le beurre mou en trois ou quatre fois en 2e vitesse, jusqu'à parfaite restructuration de la pâte (2 à 4'). La température de la pâte doit être de 25 à 26°C en fin de pétrissage.\n7. Laisser reposer 20 min en cuve.\n8. Diviser la pâte en gros pâtons de 1 kg, bouler et mettre en grands moules adaptés.\n9. Laisser pousser 12 à 16h à l'étuve, à 26°C avec 50% d'hygrométrie.\n10. Faire un glaçage classique avant enfournement, cuire 45 à 50 min à 150-155°C au four à soles. Piquer et retourner à la sortie du four, laisser reposer à l'envers 3h minimum.",
-			items: [
-				{ ingredientId: '7', quantity: 267 },
-				{ ingredientId: '19', quantity: 120 },
-				{ ingredientId: '22', quantity: 133 },
-				{ ingredientId: '3', quantity: 112 },
-				{ ingredientId: '17', quantity: 13.3 },
-				{ ingredientId: '4', quantity: 139 },
-				{ ingredientId: '1', quantity: 133 },
-				{ ingredientId: '5', quantity: 4 },
-				{ ingredientId: 'r18', quantity: 80 }
-			]
-			},	
             {
-                id: 'r18',
-                name: 'Gianduja',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 70,
-                vat: 5.5,
+                id: 'r17', name: 'Brioche au levain gianduja', category: 'Viennoiserie', servings: 1, margin: 70, vat: 5.5,
+                baking: '55-65 min @ 150-155°C au four ventilé (Température à cœur : 93°C)',
+                instructions: "1. Mélanger le miel et l'eau à 20°C pour dissoudre le miel.\n2. Ajouter le levain, la farine et pétrir pour créer un excellent réseau de gluten (15').\n3. Ajouter les jaunes en deux ou trois fois en restructurant parfaitement le réseau entre chaque ajout (15' environ).\n4. Ajouter le sucre en deux fois (8').\n5. Ajouter le sel (2').\n6. Incorporer le beurre mou en trois ou quatre fois en 2e vitesse, jusqu'à parfaite restructuration de la pâte (2 à 4'). La température de la pâte doit être de 25 à 26°C en fin de pétrissage.\n7. Laisser reposer 20 min en cuve.\n8. Diviser la pâte en gros pâtons de 1 kg, bouler et mettre en grands moules adaptés.\n9. Laisser pousser 12 à 16h à l'étuve, à 26°C avec 50% d'hygrométrie.\n10. Faire un glaçage classique avant enfournement, cuire 45 à 50 min à 150-155°C au four à soles. Piquer et retourner à la sortie du four, laisser reposer à l'envers 3h minimum.",
+                items: [
+                    { ingredientId: '7', quantity: 267 }, { ingredientId: '19', quantity: 120 }, { ingredientId: '22', quantity: 133 },
+                    { ingredientId: '3', quantity: 112 }, { ingredientId: '17', quantity: 13.3 }, { ingredientId: '4', quantity: 139 },
+                    { ingredientId: '1', quantity: 133 }, { ingredientId: '5', quantity: 4 }, { ingredientId: 'r18', quantity: 80 }
+                ]
+            },
+            {
+                id: 'r18', name: 'Gianduja', category: 'Pâtisserie', servings: 1, margin: 70, vat: 5.5,
                 baking: 'Sans cuisson',
                 instructions: 'Torréfaction des noisettes 20 mn @ 180°C. Broyer les noisettes avec le sucre glace jusqu\'à obtention d\'une pâte fluide. Ajouter le chocolat au lait fondu.',
-                items: [
-                    { ingredientId: '36', quantity: 100 },
-                    { ingredientId: '31', quantity: 60 },
-                    { ingredientId: '33', quantity: 160 }
-                ]
+                items: [{ ingredientId: '36', quantity: 100 }, { ingredientId: '31', quantity: 60 }, { ingredientId: '33', quantity: 160 }]
             },
             {
-                id: 'r19',
-                name: 'Flan vanille jaune d\'oeuf',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r19', name: 'Flan vanille jaune d\'oeuf', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '45 à 53 mn @ 190°C',
                 instructions: 'Recette ultra crémeuse réalisée uniquement avec des jaunes d\'oeufs pour une texture fondante inégalée.',
                 items: [
-                    { ingredientId: '8', quantity: 885 },
-                    { ingredientId: '9', quantity: 1 },
-                    { ingredientId: '41', quantity: 150 },
-                    { ingredientId: '3', quantity: 135 },
-                    { ingredientId: '10', quantity: 70 },
-                    { ingredientId: '11', quantity: 165 },
-                    { ingredientId: '1', quantity: 70 }
+                    { ingredientId: '8', quantity: 885 }, { ingredientId: '9', quantity: 1 }, { ingredientId: '41', quantity: 150 },
+                    { ingredientId: '3', quantity: 135 }, { ingredientId: '10', quantity: 70 }, { ingredientId: '11', quantity: 165 }, { ingredientId: '1', quantity: 70 }
                 ]
             },
             {
-                id: 'r20',
-                name: 'Praliné noisette',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r20', name: 'Praliné noisette', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: 'Torréfaction 20 mn @ 180°C',
                 instructions: 'Torréfier, couler caramel, broyer',
-                items: [
-                    { ingredientId: '3', quantity: 100 },
-                    { ingredientId: '36', quantity: 100 },
-                ]
+                items: [{ ingredientId: '3', quantity: 100 }, { ingredientId: '36', quantity: 100 }]
             },
             {
-                id: 'r21',
-                name: 'Praliné pistache',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r21', name: 'Praliné pistache', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: 'Torréfaction 20 mn @ 180°C',
                 instructions: 'Torréfier, couler caramel, broyer',
-                items: [
-                    { ingredientId: '3', quantity: 100 },
-                    { ingredientId: '35', quantity: 100 },
-                ]
-			},
+                items: [{ ingredientId: '3', quantity: 100 }, { ingredientId: '35', quantity: 100 }]
+            },
             {
-                id: 'r22',
-                name: 'Praliné sésame noir',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r22', name: 'Praliné sésame noir', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: 'Torréfaction 20 mn @ 180°C',
                 instructions: 'Torréfier, couler caramel, broyer',
-                items: [
-                    { ingredientId: '3', quantity: 100 },
-                    { ingredientId: '37', quantity: 100 },
-                ]
-			},
+                items: [{ ingredientId: '3', quantity: 100 }, { ingredientId: '37', quantity: 100 }]
+            },
             {
-                id: 'r23',
-                name: 'Levain panetonne',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r23', name: 'Levain panetonne', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '3 rafraichi 28°C',
                 instructions: 'Rafraichi entre 0.4 et 0.45 H2O',
-                items: [
-                    { ingredientId: '40', quantity: 100 },
-                    { ingredientId: '19', quantity: 45 },
-                ]
-			},				
+                items: [{ ingredientId: '40', quantity: 100 }, { ingredientId: '19', quantity: 45 }]
+            },
             {
-                id: 'r24',
-                name: 'Panetonne pate 1',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r24', name: 'Panetonne pate 1', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: 'Fermenter 26°C 14h mini, tripler volume',
                 instructions: 'Pétrir farine, levain, eau et 40% jaune oeuf (15mn), ajouter le restant des jaunes lentement (20mn). Ajouter le sucre en deux fois (10mn). Incorporer le beurre mou (3-5mn).',
                 items: [
-                    { ingredientId: '40', quantity: 180 },
-                    { ingredientId: '19', quantity: 90 },
-                    { ingredientId: 'r23', quantity: 45 },
-                    { ingredientId: '3', quantity: 57 },
-                    { ingredientId: '41', quantity: 45 },
-                    { ingredientId: '1', quantity: 45 },
+                    { ingredientId: '40', quantity: 180 }, { ingredientId: '19', quantity: 90 }, { ingredientId: 'r23', quantity: 45 },
+                    { ingredientId: '3', quantity: 57 }, { ingredientId: '41', quantity: 45 }, { ingredientId: '1', quantity: 45 }
                 ]
             },
             {
-                id: 'r25',
-                name: 'Panetonne 3 chocolats pate 2',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+                id: 'r25', name: 'Panetonne 3 chocolats pate 2', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: 'Repos pate 60 mn bac pH 5.5 - Paton 1125g - Bouler et repos 30 mn. Pousse 28-30°C pendant 4-8h. Cuisson 55 mn @ 170°C',
                 instructions: 'Pétrir farine et pate 1 (20mn), ajouter le sucre, miel et 1/3 des jaunes (25mn). Ajouter le restant des jaunes, pate orange et sel. Ajouter le beurre très mou en une seule fois (2-3mn). Incorporer le beurre mou (3-5mn). Ajouter le chocolat lorsque la pate est bien structuree (3mn)',
                 items: [
-                    { ingredientId: 'r24', quantity: 463 },				
-                    { ingredientId: '40', quantity: 45 },
-                    { ingredientId: '3', quantity: 34 },
-                    { ingredientId: '38', quantity: 22 },
-                    { ingredientId: '41', quantity: 82 },
-                    { ingredientId: '1', quantity: 124 },
-                    { ingredientId: '5', quantity: 2.7 },
-					{ ingredientId: '25', quantity: 75  },
-                    { ingredientId: '26', quantity: 75 },
-                    { ingredientId: '27', quantity: 75 },
+                    { ingredientId: 'r24', quantity: 463 }, { ingredientId: '40', quantity: 45 }, { ingredientId: '3', quantity: 34 },
+                    { ingredientId: '38', quantity: 22 }, { ingredientId: '41', quantity: 82 }, { ingredientId: '1', quantity: 124 },
+                    { ingredientId: '5', quantity: 2.7 }, { ingredientId: '25', quantity: 75 }, { ingredientId: '26', quantity: 75 }, { ingredientId: '27', quantity: 75 }
                 ]
             },
-			{
-			    id: 'r26',
-                name: 'Pate mere pain epice',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+            {
+                id: 'r26', name: 'Pate mere pain epice', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: 'Fermentation plusieurs mois',
                 instructions: 'Mélanger epice, miel et farine',
-                items: [
-                    { ingredientId: '39', quantity: 232 },				
-                    { ingredientId: '38', quantity: 348 },
-                    { ingredientId: '42', quantity: 7 },
-                ]
+                items: [{ ingredientId: '39', quantity: 232 }, { ingredientId: '38', quantity: 348 }, { ingredientId: '42', quantity: 7 }]
             },
-			{
-			    id: 'r27',
-                name: 'Crème mousseline',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+            {
+                id: 'r27', name: 'Crème mousseline', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: 'Avec gousse de vanille',
                 instructions: '1. Porter à ébullition le lait et vanille puis laisser infuser 1 heures hors du feu. 2. Blanchir jaunes et sucre puis ajouter fécule et farine tamisée. 3.Verser le lait sur la préparation tout en fouettant. 4. Transvaser dans une casserolle et faire chauffer sur feu moyen. La crème doit épaissir. 5. Hors du feu, ajouter le beurre coupé en petits morceaux puis mélanger et filmer au contact. 6. Laisser refroidir puis ajouter petit à petit le reste du beurre en fouettant, incorporer ensuite le praliné. 7. Tranvaser la préparation dans une poche à douille et réserver 1h au frigo.',
                 items: [
-                    { ingredientId: '8', quantity: 250 },				
-                    { ingredientId: '9', quantity: 0.5 },
-                    { ingredientId: '7', quantity: 10 },
-					{ ingredientId: '10', quantity: 20 },				
-                    { ingredientId: '3', quantity: 50 },
-                    { ingredientId: '41', quantity: 40 },
-					{ ingredientId: '1', quantity: 130 },
-                    { ingredientId: 'r20', quantity: 75 },
+                    { ingredientId: '8', quantity: 250 }, { ingredientId: '9', quantity: 0.5 }, { ingredientId: '7', quantity: 10 },
+                    { ingredientId: '10', quantity: 20 }, { ingredientId: '3', quantity: 50 }, { ingredientId: '41', quantity: 40 },
+                    { ingredientId: '1', quantity: 130 }, { ingredientId: 'r20', quantity: 75 }
                 ]
-            },			
-			{
-			    id: 'r28',
-                name: 'Dacquoise noisette',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+            },
+            {
+                id: 'r28', name: 'Dacquoise noisette', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '20 mn @170°C',
                 instructions: '1. Torréfier les poudres au four pendant 10 mn à 150°C. 2. Laisser le four allumer à 170°C. 3.Tamiser les poudres refroidies, la farine et le sucre glace. 4. Monter les blancs en neige avec le sucre en poudre puis incorporer les délicatement au mélange tamisé. 5. Transvaser la préparation dans une poche douille munie d\'une douille lisse. 6. Sur une plaque de cuisson, déposer une feuille de papier sulfurisé et pocher deux disques de 20 et 22 cm de diametre. 7. Pocher en escargot la dacquoise en l\'intérieur des disques puis enfourner 20 mn.',
                 items: [
-                    { ingredientId: '6', quantity: 75 },				
-                    { ingredientId: '43', quantity: 75 },
-                    { ingredientId: '3', quantity: 40 },
-					{ ingredientId: '7', quantity: 35 },				
-                    { ingredientId: '44', quantity: 150},
-                    { ingredientId: '31', quantity: 100 },
+                    { ingredientId: '6', quantity: 75 }, { ingredientId: '43', quantity: 75 }, { ingredientId: '3', quantity: 40 },
+                    { ingredientId: '7', quantity: 35 }, { ingredientId: '44', quantity: 150 }, { ingredientId: '31', quantity: 100 }
                 ]
-            },				
-			{
-			    id: 'r29',
-                name: 'Pain de petit épautre',
-                category: 'Pâtisserie',
-                servings: 1,
-                margin: 75,
-                vat: 5.5,
+            },
+            {
+                id: 'r29', name: 'Pain de petit épautre', category: 'Pâtisserie', servings: 1, margin: 75, vat: 5.5,
                 baking: '30 mn @235°C, 45 mn @200°C',
                 instructions: 'Levain 70% humidite - Pointage 3h - appret 1h30',
-                items: [
-                    { ingredientId: '45', quantity: 297 },				
-                    { ingredientId: '19', quantity: 238 },
-                    { ingredientId: '5', quantity: 5.35 },
-					{ ingredientId: '22', quantity: 60 },				
-                ]
-            },				
-			
-			
-			
+                items: [{ ingredientId: '45', quantity: 297 }, { ingredientId: '19', quantity: 238 }, { ingredientId: '5', quantity: 5.35 }, { ingredientId: '22', quantity: 60 }]
+            }
         ];
 
+        let ingredients = structuredClone(DEFAULT_INGREDIENTS);
+        let recipes = structuredClone(DEFAULT_RECIPES);
         let activeRecipeId = null;
         let currentBatchMultiplier = 1;
         let nutritionChart = null;
 
-        // Initialisation au chargement
-        window.onload = function() {
-            loadFromLocalStorage();
+        function setSyncStatus(text, isError = false) {
+            const el = document.getElementById('sync-status');
+            if (!el) return;
+            el.textContent = text;
+            el.className = isError ? 'text-xs text-rose-200 font-semibold' : 'text-xs text-amber-100';
+        }
+
+        function setAuthModalVisible(visible) {
+            const modal = document.getElementById('authModal');
+            if (!modal) return;
+            modal.classList.toggle('hidden', !visible);
+            document.getElementById('auth-feedback').textContent = '';
+        }
+
+        function openAuthModal() {
+            setAuthModalVisible(true);
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            const signupBtn = document.getElementById('mode-signup-btn');
+            const loginBtn = document.getElementById('mode-login-btn');
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const title = document.getElementById('auth-modal-title').querySelector('span');
+
+            if (mode === 'signup') {
+                signupBtn.className = 'py-2 text-xs font-bold rounded-lg bg-amber-600 text-white';
+                loginBtn.className = 'py-2 text-xs font-bold rounded-lg text-stone-600';
+                submitBtn.textContent = 'Créer mon compte et synchroniser';
+                title.textContent = 'Créer un compte Supabase';
+            } else {
+                loginBtn.className = 'py-2 text-xs font-bold rounded-lg bg-amber-600 text-white';
+                signupBtn.className = 'py-2 text-xs font-bold rounded-lg text-stone-600';
+                submitBtn.textContent = 'Se connecter';
+                title.textContent = 'Connexion au compte Supabase';
+            }
+        }
+
+        async function handleAuthSubmit(event) {
+            event.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const feedback = document.getElementById('auth-feedback');
+            feedback.textContent = '';
+
+            try {
+                if (authMode === 'signup') {
+                    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                    if (error) throw error;
+                    if (!data.session) {
+                        feedback.className = 'text-xs text-amber-700 min-h-[1rem]';
+                        feedback.textContent = 'Compte créé. Vérifiez votre boîte mail pour confirmer l\'adresse.';
+                        return;
+                    }
+                } else {
+                    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                    if (error) throw error;
+                }
+                setAuthModalVisible(false);
+            } catch (err) {
+                feedback.className = 'text-xs text-red-600 min-h-[1rem]';
+                feedback.textContent = err.message || 'Erreur d\'authentification.';
+            }
+        }
+
+        async function signOutUser() {
+            await supabaseClient.auth.signOut();
+            currentUser = null;
+            ingredients = structuredClone(DEFAULT_INGREDIENTS);
+            recipes = structuredClone(DEFAULT_RECIPES);
+            refreshAllViews();
+            updateAuthUI();
+        }
+
+        function updateAuthUI() {
+            const label = document.getElementById('auth-btn-label');
+            const logoutBtn = document.getElementById('logout-btn');
+            if (currentUser) {
+                label.textContent = currentUser.email;
+                logoutBtn.classList.remove('hidden');
+                setSyncStatus('Connecté à Supabase');
+            } else {
+                label.textContent = 'Créer un compte / Connexion';
+                logoutBtn.classList.add('hidden');
+                setSyncStatus('Mode invité (connexion requise pour sauvegarder sur Supabase)');
+            }
+        }
+
+        async function loadUserDataFromSupabase() {
+            if (!currentUser) return;
+            setSyncStatus('Chargement depuis Supabase...');
+
+            // Supprime les anciennes clés de cache applicatif du navigateur
+            localStorage.removeItem('bm_ingredients');
+            localStorage.removeItem('bm_recipes');
+
+            const { data, error } = await supabaseClient
+                .from(TABLE_NAME)
+                .select('ingredients, recipes')
+                .eq('user_id', currentUser.id)
+                .maybeSingle();
+
+            if (error) {
+                setSyncStatus('Erreur chargement Supabase : ' + error.message, true);
+                return;
+            }
+
+            if (data) {
+                ingredients = Array.isArray(data.ingredients) ? data.ingredients : structuredClone(DEFAULT_INGREDIENTS);
+                recipes = Array.isArray(data.recipes) ? data.recipes : structuredClone(DEFAULT_RECIPES);
+                setSyncStatus('Synchronisé avec Supabase');
+            } else {
+                ingredients = structuredClone(DEFAULT_INGREDIENTS);
+                recipes = structuredClone(DEFAULT_RECIPES);
+                await persistChangesToSupabase();
+            }
+
+            refreshAllViews();
+        }
+
+        async function persistChangesToSupabase() {
+            if (!currentUser) {
+                setSyncStatus('Non enregistré : créez un compte ou connectez-vous', true);
+                openAuthModal();
+                return false;
+            }
+
+            setSyncStatus('Enregistrement sur Supabase...');
+            const payload = {
+                user_id: currentUser.id,
+                ingredients,
+                recipes,
+                updated_at: new Date().toISOString()
+            };
+
+            const { error } = await supabaseClient
+                .from(TABLE_NAME)
+                .upsert(payload, { onConflict: 'user_id' });
+
+            if (error) {
+                setSyncStatus('Erreur sauvegarde : ' + error.message, true);
+                alert('Impossible d\'enregistrer sur Supabase : ' + error.message);
+                return false;
+            }
+
+            setSyncStatus('Enregistré sur Supabase à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+            return true;
+        }
+
+        function refreshAllViews() {
             renderIngredientsTable();
-            renderRecipesList();
+            if (activeRecipeId) {
+                renderActiveRecipe();
+            } else {
+                renderRecipesList();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
             calculateQuickSimulator();
-        };
+            refreshAllViews();
 
-        // Local Storage Helper
-        function saveToLocalStorage() {
-            localStorage.setItem('bm_ingredients', JSON.stringify(ingredients));
-            localStorage.setItem('bm_recipes', JSON.stringify(recipes));
-        }
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            currentUser = session?.user || null;
+            updateAuthUI();
+            if (currentUser) {
+                await loadUserDataFromSupabase();
+            }
 
-        function loadFromLocalStorage() {
-            const savedIngs = localStorage.getItem('bm_ingredients');
-            const savedRecs = localStorage.getItem('bm_recipes');
-            if (savedIngs) ingredients = JSON.parse(savedIngs);
-            if (savedRecs) recipes = JSON.parse(savedRecs);
-        }
+            supabaseClient.auth.onAuthStateChange(async (_event, newSession) => {
+                currentUser = newSession?.user || null;
+                updateAuthUI();
+                if (currentUser) {
+                    await loadUserDataFromSupabase();
+                }
+            });
+        });
 
-        // Navigation par onglets du haut
         function switchTab(tabName) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.querySelectorAll('.nav-tab').forEach(el => {
                 el.classList.remove('bg-stone-800', 'text-white');
-                el.classList.add('text-stone-300');
+                el.classList.add('text-stone-100');
             });
 
             document.getElementById(`tab-${tabName}`).classList.remove('hidden');
             const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.remove('text-stone-100');
             activeBtn.classList.add('bg-stone-800', 'text-white');
-            
+
             if (tabName === 'recipes') {
                 closeRecipeDetail();
             }
         }
 
-        // Ouvrir la page de détail d'une recette
         function openRecipeDetail(id) {
             activeRecipeId = id;
             currentBatchMultiplier = 1;
-            
-            const listView = document.getElementById('recipes-list-view');
-            const detailView = document.getElementById('recipe-detail-view');
-            
-            if (listView) listView.classList.add('hidden');
-            if (detailView) detailView.classList.remove('hidden');
-            
+            document.getElementById('recipes-list-view')?.classList.add('hidden');
+            document.getElementById('recipe-detail-view')?.classList.remove('hidden');
             renderActiveRecipe();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // Revenir à la liste des recettes
         function closeRecipeDetail() {
             activeRecipeId = null;
-            
-            const listView = document.getElementById('recipes-list-view');
-            const detailView = document.getElementById('recipe-detail-view');
-            
-            if (listView) listView.classList.remove('hidden');
-            if (detailView) detailView.classList.add('hidden');
-            
+            document.getElementById('recipes-list-view')?.classList.remove('hidden');
+            document.getElementById('recipe-detail-view')?.classList.add('hidden');
             renderRecipesList();
         }
 
-        // Affichage des cartes dans la grille de la liste
         function renderRecipesList() {
             const container = document.getElementById('recipes-list');
             if (!container) return;
-            
-            const searchInput = document.getElementById('search-recipe');
-            const search = searchInput ? searchInput.value.toLowerCase() : '';
+
+            const search = (document.getElementById('search-recipe')?.value || '').toLowerCase();
             container.innerHTML = '';
 
-            const filtered = recipes.filter(r => r.name.toLowerCase().includes(search) || r.category.toLowerCase().includes(search));
+            const filtered = recipes.filter(r =>
+                r.name.toLowerCase().includes(search) || r.category.toLowerCase().includes(search)
+            );
 
             if (filtered.length === 0) {
                 container.innerHTML = `<p class="col-span-full text-center text-stone-400 py-8">Aucune recette trouvée.</p>`;
@@ -1074,8 +977,7 @@
             filtered.forEach(recipe => {
                 const card = document.createElement('div');
                 card.onclick = () => openRecipeDetail(recipe.id);
-                card.className = `p-4 rounded-xl cursor-pointer border bg-white border-stone-200/80 hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between`;
-
+                card.className = 'p-4 rounded-xl cursor-pointer border bg-white border-stone-200/80 hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between';
                 const summary = calculateRecipeTotals(recipe, 1);
 
                 card.innerHTML = `
@@ -1099,10 +1001,10 @@
             renderRecipesList();
         }
 
-        // ================= INGREDIENT MERCURIALE LOGIC =================
         function renderIngredientsTable() {
             const tbody = document.getElementById('ingredients-table-body');
-            const filter = document.getElementById('search-ingredient').value.toLowerCase();
+            if (!tbody) return;
+            const filter = (document.getElementById('search-ingredient')?.value || '').toLowerCase();
             tbody.innerHTML = '';
 
             const filtered = ingredients.filter(i => i.name.toLowerCase().includes(filter));
@@ -1113,7 +1015,7 @@
                 tr.className = 'hover:bg-stone-50/80 transition-colors';
                 tr.innerHTML = `
                     <td class="py-3 px-4 font-semibold text-stone-900">${ing.name}</td>
-                    <td class="py-3 px-4 font-bold text-amber-800">${ing.price.toFixed(2)} € / ${ing.unit}</td>
+                    <td class="py-3 px-4 font-bold text-amber-800">${Number(ing.price).toFixed(2)} € / ${ing.unit}</td>
                     <td class="py-3 px-4 text-center text-stone-600">${ing.calories} kcal</td>
                     <td class="py-3 px-4 text-center text-stone-600">${ing.protein}g</td>
                     <td class="py-3 px-4 text-center text-stone-600">${ing.carbs}g</td>
@@ -1149,7 +1051,6 @@
                 document.getElementById('modal-ingredient-title').innerHTML = '<i class="fa-solid fa-jar text-amber-500"></i><span> Ajouter un Ingrédient</span>';
                 document.getElementById('ing-id').value = '';
             }
-
             modal.classList.remove('hidden');
         }
 
@@ -1157,7 +1058,7 @@
             document.getElementById('modal-ingredient').classList.add('hidden');
         }
 
-        function saveIngredient(e) {
+        async function saveIngredient(e) {
             e.preventDefault();
             const id = document.getElementById('ing-id').value;
             const newIng = {
@@ -1171,6 +1072,7 @@
                 fat: parseFloat(document.getElementById('ing-fat').value) || 0
             };
 
+            const previous = structuredClone(ingredients);
             if (id) {
                 const index = ingredients.findIndex(i => i.id === id);
                 if (index !== -1) ingredients[index] = newIng;
@@ -1178,22 +1080,28 @@
                 ingredients.push(newIng);
             }
 
-            saveToLocalStorage();
-            renderIngredientsTable();
-            if (activeRecipeId) renderActiveRecipe();
+            const saved = await persistChangesToSupabase();
+            if (!saved) {
+                ingredients = previous;
+                return;
+            }
+
+            refreshAllViews();
             closeIngredientModal();
         }
 
-        function deleteIngredient(id) {
-            if (confirm("Voulez-vous vraiment supprimer cet ingrédient ?")) {
-                ingredients = ingredients.filter(i => i.id !== id);
-                saveToLocalStorage();
-                renderIngredientsTable();
-                if (activeRecipeId) renderActiveRecipe();
+        async function deleteIngredient(id) {
+            if (!confirm("Voulez-vous vraiment supprimer cet ingrédient ?")) return;
+            const previous = structuredClone(ingredients);
+            ingredients = ingredients.filter(i => i.id !== id);
+            const saved = await persistChangesToSupabase();
+            if (!saved) {
+                ingredients = previous;
+                return;
             }
+            refreshAllViews();
         }
 
-        // HELPER FOR RESOLVING INGREDIENT OR SUB-RECIPE
         function resolveItemDetails(itemId, quantity, visited = new Set()) {
             if (visited.has(itemId)) {
                 return { name: 'Erreur boucle', unit: 'g', unitPrice: 0, cost: 0, weight: 0, cal: 0, prot: 0, carb: 0, fat: 0, isSubRecipe: false };
@@ -1211,11 +1119,7 @@
                     weight = quantity;
                 }
                 return {
-                    name: ing.name,
-                    unit: ing.unit,
-                    unitPrice: ing.price,
-                    cost: cost,
-                    weight: weight,
+                    name: ing.name, unit: ing.unit, unitPrice: ing.price, cost, weight,
                     cal: (quantity / 100) * (ing.calories || 0),
                     prot: (quantity / 100) * (ing.protein || 0),
                     carb: (quantity / 100) * (ing.carbs || 0),
@@ -1226,10 +1130,7 @@
 
             const subRecipe = recipes.find(r => r.id === itemId);
             if (subRecipe) {
-                let subTotalWeight = 0;
-                let subTotalCost = 0;
-                let subCal = 0, subProt = 0, subCarb = 0, subFat = 0;
-
+                let subTotalWeight = 0, subTotalCost = 0, subCal = 0, subProt = 0, subCarb = 0, subFat = 0;
                 subRecipe.items.forEach(subItem => {
                     const res = resolveItemDetails(subItem.ingredientId, subItem.quantity, new Set(visited));
                     subTotalCost += res.cost;
@@ -1239,20 +1140,13 @@
                     subCarb += res.carb;
                     subFat += res.fat;
                 });
-
-                let unitPricePerKg = subTotalWeight > 0 ? (subTotalCost / (subTotalWeight / 1000)) : 0;
-                let factor = subTotalWeight > 0 ? (quantity / subTotalWeight) : 0;
+                const unitPricePerKg = subTotalWeight > 0 ? (subTotalCost / (subTotalWeight / 1000)) : 0;
+                const factor = subTotalWeight > 0 ? (quantity / subTotalWeight) : 0;
 
                 return {
-                    name: `Recette: ${subRecipe.name}`,
-                    unit: 'g',
-                    unitPrice: unitPricePerKg,
-                    cost: subTotalCost * factor,
-                    weight: quantity,
-                    cal: subCal * factor,
-                    prot: subProt * factor,
-                    carb: subCarb * factor,
-                    fat: subFat * factor,
+                    name: `Recette: ${subRecipe.name}`, unit: 'g', unitPrice: unitPricePerKg,
+                    cost: subTotalCost * factor, weight: quantity,
+                    cal: subCal * factor, prot: subProt * factor, carb: subCarb * factor, fat: subFat * factor,
                     isSubRecipe: true
                 };
             }
@@ -1260,49 +1154,27 @@
             return { name: 'Inconnu', unit: 'g', unitPrice: 0, cost: 0, weight: 0, cal: 0, prot: 0, carb: 0, fat: 0, isSubRecipe: false };
         }
 
-        // CALCULATOR ENGINE
         function calculateRecipeTotals(recipe, multiplier = 1) {
-            let totalWeight = 0;
-            let totalCost = 0;
-            let totalCalories = 0;
-            let totalProtein = 0;
-            let totalCarbs = 0;
-            let totalFat = 0;
+            let totalWeight = 0, totalCost = 0, totalCalories = 0, totalProtein = 0, totalCarbs = 0, totalFat = 0;
 
             const itemsWithDetails = recipe.items.map(item => {
                 const scaledQty = item.quantity * multiplier;
                 const details = resolveItemDetails(item.ingredientId, scaledQty);
-
                 totalCost += details.cost;
                 totalWeight += details.weight;
                 totalCalories += details.cal;
                 totalProtein += details.prot;
                 totalCarbs += details.carb;
                 totalFat += details.fat;
-
-                return {
-                    ...item,
-                    scaledQty,
-                    ingredientName: details.name,
-                    unit: details.unit,
-                    unitPrice: details.unitPrice,
-                    cost: details.cost,
-                    cal: details.cal,
-                    prot: details.prot,
-                    carb: details.carb,
-                    fat: details.fat,
-                    isSubRecipe: details.isSubRecipe
-                };
+                return { ...item, scaledQty, ingredientName: details.name, unit: details.unit, unitPrice: details.unitPrice, cost: details.cost, isSubRecipe: details.isSubRecipe };
             });
 
             const scaledServings = recipe.servings * multiplier;
             const costPerPiece = scaledServings > 0 ? totalCost / scaledServings : 0;
-            
             const marginFraction = (recipe.margin || 70) / 100;
             const recommendedSalesPriceHT = marginFraction < 1 ? totalCost / (1 - marginFraction) : totalCost;
             const vatRate = (recipe.vat || 5.5) / 100;
             const recommendedSalesPriceTTC = recommendedSalesPriceHT * (1 + vatRate);
-            
             const pricePerPieceTTC = scaledServings > 0 ? recommendedSalesPriceTTC / scaledServings : 0;
 
             const per100g = {
@@ -1321,19 +1193,8 @@
             };
 
             return {
-                totalWeight,
-                totalCost,
-                costPerPiece,
-                recommendedSalesPriceTTC,
-                pricePerPieceTTC,
-                totalCalories,
-                totalProtein,
-                totalCarbs,
-                totalFat,
-                per100g,
-                perPortion,
-                itemsWithDetails,
-                scaledServings
+                totalWeight, totalCost, costPerPiece, recommendedSalesPriceTTC, pricePerPieceTTC,
+                totalCalories, totalProtein, totalCarbs, totalFat, per100g, perPortion, itemsWithDetails, scaledServings
             };
         }
 
@@ -1342,26 +1203,15 @@
             renderActiveRecipe();
         }
 
-        // RENDER DETAILED RECIPE VIEW
         function renderActiveRecipe() {
             if (!activeRecipeId) return;
-
             const recipe = recipes.find(r => r.id === activeRecipeId);
             const container = document.getElementById('recipe-detail-card');
-
-            if (!recipe) {
-                container.innerHTML = `
-                    <div class="p-12 text-center text-stone-400">
-                        <i class="fa-solid fa-utensils text-4xl mb-3 text-stone-300"></i>
-                        <p>Aucune recette sélectionnée.</p>
-                    </div>`;
-                return;
-            }
+            if (!recipe) return;
 
             const data = calculateRecipeTotals(recipe, currentBatchMultiplier);
 
             container.innerHTML = `
-                <!-- Recipe Header -->
                 <div class="p-6 bg-stone-900 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
                         <div class="flex items-center space-x-2">
@@ -1370,7 +1220,7 @@
                         </div>
                         <h2 class="text-2xl font-black mt-1 text-stone-100">${recipe.name}</h2>
                     </div>
-                    
+
                     <div class="flex items-center space-x-2 no-print">
                         <button onclick="openRecipeModal('${recipe.id}')" class="px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-xl text-xs font-semibold transition-all">
                             <i class="fa-solid fa-pen mr-1"></i> Modifier
@@ -1384,7 +1234,6 @@
                     </div>
                 </div>
 
-                <!-- Interactive Multiplier & Baking Bar -->
                 <div class="bg-amber-50/80 p-4 border-b border-amber-200/60 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-4">
                         <div class="flex items-center space-x-3 no-print">
@@ -1409,7 +1258,6 @@
                     ` : ''}
                 </div>
 
-                <!-- Financial Metrics Banner -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-6 bg-stone-50/50 border-b border-stone-200/60">
                     <div class="p-4 bg-white rounded-xl border border-stone-200/80 shadow-sm">
                         <span class="text-xs text-stone-500 font-medium block">Coût Matière Total</span>
@@ -1446,15 +1294,13 @@
                                         <th class="py-2.5 px-3 text-right">Coût Ingrédient</th>
                                     </tr>
                                 </thead>
-								<tbody class="divide-y divide-stone-100">
+                                <tbody class="divide-y divide-stone-100">
                                     ${data.itemsWithDetails.map(item => {
                                         const subRecipe = recipes.find(r => r.id === item.ingredientId);
-                                        
                                         let subIngredientsHtml = '';
                                         if (subRecipe) {
                                             const subRecipeBaseWeight = subRecipe.items.reduce((sum, sub) => sum + sub.quantity, 0);
                                             const ratio = subRecipeBaseWeight > 0 ? (item.scaledQty / subRecipeBaseWeight) : 0;
-
                                             subIngredientsHtml = `<ul style="font-size: 0.8em; color: #666; margin-top: 3px; padding-left: 0; list-style: none;">` +
                                                 subRecipe.items.map(subItem => {
                                                     const resolvedSub = resolveItemDetails(subItem.ingredientId, subItem.quantity);
@@ -1463,7 +1309,6 @@
                                                 }).join('') +
                                             `</ul>`;
                                         }
-
                                         return `
                                             <tr class="hover:bg-stone-50">
                                                 <td class="py-2.5 px-3 font-medium text-stone-900">
@@ -1536,15 +1381,10 @@
             renderNutritionChart(data.totalProtein, data.totalCarbs, data.totalFat);
         }
 
-        // CHART RENDERING
         function renderNutritionChart(protein, carbs, fat) {
             const ctx = document.getElementById('nutrition-chart');
             if (!ctx) return;
-
-            if (nutritionChart) {
-                nutritionChart.destroy();
-            }
-
+            if (nutritionChart) nutritionChart.destroy();
             nutritionChart = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
@@ -1569,7 +1409,6 @@
             });
         }
 
-        // RECIPE MODAL LOGIC
         function openRecipeModal(id = null) {
             const modal = document.getElementById('modal-recipe');
             const form = document.getElementById('recipe-form');
@@ -1588,10 +1427,7 @@
                     document.getElementById('recipe-vat').value = recipe.vat || 5.5;
                     document.getElementById('recipe-baking').value = recipe.baking || '';
                     document.getElementById('recipe-instructions').value = recipe.instructions || '';
-
-                    recipe.items.forEach(item => {
-                        addIngredientRowToForm(item.ingredientId, item.quantity);
-                    });
+                    recipe.items.forEach(item => addIngredientRowToForm(item.ingredientId, item.quantity));
                 }
             } else {
                 document.getElementById('modal-recipe-title').innerHTML = '<i class="fa-solid fa-book-open text-amber-500"></i><span> Créer une Nouvelle Recette</span>';
@@ -1600,7 +1436,6 @@
                 addIngredientRowToForm();
                 addIngredientRowToForm();
             }
-
             modal.classList.remove('hidden');
         }
 
@@ -1611,13 +1446,11 @@
         function addIngredientRowToForm(selectedIngId = '', quantity = '') {
             const container = document.getElementById('recipe-ingredients-inputs');
             const rowId = `ing-row-${Date.now()}-${Math.random()}`;
-
             const div = document.createElement('div');
             div.id = rowId;
             div.className = 'flex items-center space-x-2 bg-stone-50 p-2 rounded-xl border border-stone-200';
 
             const ingOptions = ingredients.map(i => `<option value="${i.id}" ${i.id === selectedIngId ? 'selected' : ''}>${i.name} (${i.price.toFixed(2)}€/${i.unit})</option>`).join('');
-            
             const currentRecipeId = document.getElementById('recipe-id').value;
             const recOptions = recipes
                 .filter(r => r.id !== currentRecipeId)
@@ -1627,12 +1460,8 @@
             div.innerHTML = `
                 <select class="recipe-ing-select flex-1 p-2 bg-white border border-stone-200 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                     <option value="">-- Choisir Ingrédient ou Recette --</option>
-                    <optgroup label="Ingrédients de la Mercuriale">
-                        ${ingOptions}
-                    </optgroup>
-                    <optgroup label="Recettes Composées (Sous-recettes)">
-                        ${recOptions}
-                    </optgroup>
+                    <optgroup label="Ingrédients de la Mercuriale">${ingOptions}</optgroup>
+                    <optgroup label="Recettes Composées (Sous-recettes)">${recOptions}</optgroup>
                 </select>
                 <div class="relative w-32">
                     <input type="number" step="1" min="1" value="${quantity}" placeholder="Qté" class="recipe-ing-qty w-full p-2 pr-10 bg-white border border-stone-200 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 outline-none">
@@ -1645,10 +1474,9 @@
             container.appendChild(div);
         }
 
-        function saveRecipe(e) {
+        async function saveRecipe(e) {
             e.preventDefault();
             const id = document.getElementById('recipe-id').value;
-            
             const rows = document.querySelectorAll('#recipe-ingredients-inputs > div');
             const items = [];
             rows.forEach(row => {
@@ -1673,31 +1501,43 @@
                 vat: parseFloat(document.getElementById('recipe-vat').value) || 5.5,
                 baking: document.getElementById('recipe-baking').value.trim(),
                 instructions: document.getElementById('recipe-instructions').value.trim(),
-                items: items
+                items
             };
 
+            const previous = structuredClone(recipes);
             if (id) {
                 const index = recipes.findIndex(r => r.id === id);
                 if (index !== -1) recipes[index] = newRecipe;
-                saveToLocalStorage();
-                renderActiveRecipe();
             } else {
                 recipes.push(newRecipe);
-                saveToLocalStorage();
+            }
+
+            const saved = await persistChangesToSupabase();
+            if (!saved) {
+                recipes = previous;
+                return;
+            }
+
+            closeRecipeModal();
+            if (id) {
+                renderActiveRecipe();
+            } else {
                 openRecipeDetail(newRecipe.id);
             }
-            closeRecipeModal();
         }
 
-        function deleteRecipe(id) {
-            if (confirm("Êtes-vous sûr de vouloir supprimer cette recette ?")) {
-                recipes = recipes.filter(r => r.id !== id);
-                saveToLocalStorage();
-                closeRecipeDetail();
+        async function deleteRecipe(id) {
+            if (!confirm("Êtes-vous sûr de vouloir supprimer cette recette ?")) return;
+            const previous = structuredClone(recipes);
+            recipes = recipes.filter(r => r.id !== id);
+            const saved = await persistChangesToSupabase();
+            if (!saved) {
+                recipes = previous;
+                return;
             }
+            closeRecipeDetail();
         }
 
-        // ================= QUICK SIMULATOR LOGIC =================
         function calculateQuickSimulator() {
             const cost = parseFloat(document.getElementById('quick-cost').value) || 0;
             const margin = parseFloat(document.getElementById('quick-margin').value) || 0;
@@ -1706,9 +1546,7 @@
 
             const marginFraction = margin / 100;
             const totalHT = marginFraction < 1 ? cost / (1 - marginFraction) : cost;
-            const vatFraction = vat / 100;
-            const totalTTC = totalHT * (1 + vatFraction);
-
+            const totalTTC = totalHT * (1 + vat / 100);
             const pieceTTC = pieces > 0 ? totalTTC / pieces : 0;
             const netProfit = totalHT - cost;
             const coef = cost > 0 ? (totalTTC / cost) : 0;
@@ -1720,19 +1558,18 @@
             document.getElementById('quick-res-coef').textContent = `× ${coef.toFixed(2)}`;
         }
 
-        // PRINT HELPER
         function printRecipe() {
             window.print();
         }
     </script>
-	<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
-      .then((reg) => { console.log('Service Worker enregistré !', reg); })
-      .catch((err) => { console.log('Erreur d\'enregistrement du SW :', err); });
-  });
-}
-</script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then((reg) => console.log('Service Worker enregistré !', reg))
+                    .catch((err) => console.log('Erreur d\'enregistrement du SW :', err));
+            });
+        }
+    </script>
 </body>
 </html>
