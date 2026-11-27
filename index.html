@@ -98,8 +98,8 @@
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24">
 
         <!-- ================= RECIPES SECTION ================= -->
-        <section id="tab-recipes" class="tab-content space-y-6">
-            <div id="recipes-list" class="grid grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+<section id="tab-recipes" class="tab-content space-y-6">
+            <div id="recipes-list-view" class="space-y-6">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-stone-200/80">
                     <div>
                         <h2 class="text-xl font-bold text-stone-900">Mes Recettes & Fiches Techniques</h2>
@@ -119,7 +119,7 @@
                         <input type="text" id="search-recipe" oninput="filterRecipes()" placeholder="Rechercher une recette ou catégorie..." class="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50">
                     </div>
 
-                    <div id="recipes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    <div id="recipes-list" class="grid grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
                 </div>
             </div>
 
@@ -143,8 +143,6 @@
                 </div>
             </div>
 
-                <div id="recipe-detail-card" class="bg-white rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden"></div>
-            </div>
         </section>
 
         <!-- ================= INGREDIENTS MERCURIALE SECTION ================= -->
@@ -882,7 +880,7 @@ function refreshAllViews() {
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
-            calculateQuickSimulator();
+
             refreshAllViews();
 
             const { data: { session } } = await supabaseClient.auth.getSession();
