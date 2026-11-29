@@ -924,9 +924,9 @@
             localStorage.removeItem('bm_ingredients');
             localStorage.removeItem('bm_recipes');
 
-            const { data, error } = await supabaseClient
+const { data, error } = await supabaseClient
                 .from(TABLE_NAME)
-                .select('ingredients, recipes')
+                .select('ingredients, recipes, orders')
                 .eq('user_id', currentUser.id)
                 .maybeSingle();
 
