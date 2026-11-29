@@ -80,6 +80,11 @@
                     <i class="fa-solid fa-store text-amber-300"></i>
                     <span class="hidden sm:inline">Carte Vitrine</span>
                 </button>
+                    <button id="tab-btn-orders" onclick="switchTab('orders')" class="nav-tab flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg font-medium text-sm text-stone-100 hover:text-white hover:bg-amber-800 transition-all duration-200">
+                        <i class="fa-solid fa-clipboard-check text-amber-300"></i>
+                        <span class="hidden sm:inline">Commandes & Ventes</span>
+                    </button>
+                        
                     </nav>
 
                     <button id="auth-btn" onclick="openAuthModal()" class="inline-flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-900/70 hover:bg-amber-900 text-amber-100 border border-amber-500/40 transition-all">
@@ -229,6 +234,108 @@
             <!-- Grille visuelle de la carte -->
             <div id="menu-showcase-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
+
+<!-- ================= COMMANDES & VENTES SECTION ================= -->
+        <section id="tab-orders" class="tab-content hidden space-y-5">
+            <!-- Compteurs & KPIs -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-stone-500 block">Pâtisseries vendues</span>
+                    <span id="kpi-sold-pieces" class="text-2xl font-black text-amber-700">0</span>
+                    <span class="text-[11px] text-stone-400 block mt-0.5">pièces livrées / vendues</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-stone-500 block">À faire</span>
+                    <span id="kpi-todo-count" class="text-2xl font-black text-stone-900">0</span>
+                    <span id="kpi-todo-pieces" class="text-[11px] text-stone-400 block mt-0.5">0 pièce(s) en préparation</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-stone-500 block">Encaissé (Payé)</span>
+                    <span id="kpi-paid-amount" class="text-2xl font-black text-emerald-600">0.00 €</span>
+                    <span class="text-[11px] text-stone-400 block mt-0.5">total réglé</span>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-stone-200/80 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-stone-500 block">Reste à encaisser</span>
+                    <span id="kpi-unpaid-amount" class="text-2xl font-black text-rose-600">0.00 €</span>
+                    <span class="text-[11px] text-stone-400 block mt-0.5">non payé</span>
+                </div>
+            </div>
+
+            <!-- Formulaire d'ajout rapide -->
+            <form id="order-form" onsubmit="addOrderEntry(event)" class="bg-white p-4 sm:p-6 rounded-2xl border border-stone-200/80 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base sm:text-lg font-bold text-stone-900">Nouvelle commande / vente</h2>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Pâtisserie / Recette</label>
+                        <select id="order-recipe" required onchange="syncOrderPriceFromRecipe()" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Quantité</label>
+                        <input type="number" id="order-qty" min="1" value="1" required class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Prix / pce (€ TTC)</label>
+                        <input type="number" id="order-unit-price" step="0.01" min="0" value="0.00" required class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Date</label>
+                        <input type="date" id="order-date" required class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Personne</label>
+                        <input type="text" id="order-customer" required placeholder="Ex: Camille" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-stone-700">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="order-is-sold" class="accent-amber-600 w-4 h-4 rounded">
+                            <span>Déjà vendu (sinon « À faire »)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="order-is-paid" class="accent-emerald-600 w-4 h-4 rounded">
+                            <span>Payé</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm shadow-sm transition-all">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Ajouter</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Liste À faire -->
+            <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+                <div class="px-4 sm:px-6 py-3.5 bg-amber-50/70 border-b border-amber-200/60 flex items-center justify-between">
+                    <h3 class="font-bold text-sm sm:text-base text-amber-950 flex items-center gap-2">
+                        <i class="fa-solid fa-hourglass-half text-amber-600"></i>
+                        <span>À faire</span>
+                    </h3>
+                    <span id="todo-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-amber-900 border border-amber-200">0</span>
+                </div>
+                <div id="orders-todo-list" class="divide-y divide-stone-100"></div>
+            </div>
+
+            <!-- Historique (Vendus / Archivés) -->
+            <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+                <div class="px-4 sm:px-6 py-3.5 bg-stone-50 border-b border-stone-200/80 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-sm sm:text-base text-stone-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-stone-600"></i>
+                        <span>Historique des ventes</span>
+                    </h3>
+                    <input type="text" id="search-order-history" oninput="renderOrdersSection()" placeholder="Filtrer par personne ou pâtisserie..." class="px-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div id="orders-history-list" class="divide-y divide-stone-100"></div>
+            </div>
+        </section>
+
+
+        
     </main>
 
     <!-- ================= MODAL: AUTH (SIGN UP / SIGN IN) ================= -->
@@ -716,6 +823,7 @@
 
         let ingredients = structuredClone(DEFAULT_INGREDIENTS);
         let recipes = structuredClone(DEFAULT_RECIPES);
+        let orders = [];
         let activeRecipeId = null;
         let currentBatchMultiplier = 1;
         let nutritionChart = null;
@@ -830,6 +938,7 @@
             if (data) {
                 ingredients = Array.isArray(data.ingredients) ? data.ingredients : structuredClone(DEFAULT_INGREDIENTS);
                 recipes = Array.isArray(data.recipes) ? data.recipes : structuredClone(DEFAULT_RECIPES);
+                orders = Array.isArray(data.orders) ? data.orders : [];
                 setSyncStatus('Synchronisé avec Supabase');
             } else {
                 ingredients = structuredClone(DEFAULT_INGREDIENTS);
@@ -852,6 +961,7 @@
                 user_id: currentUser.id,
                 ingredients,
                 recipes,
+                orders,
                 updated_at: new Date().toISOString()
             };
 
@@ -872,15 +982,18 @@
 function refreshAllViews() {
             renderIngredientsTable();
             renderMenuShowcase();
+            renderOrdersSection();
             if (activeRecipeId) {
                 renderActiveRecipe();
             } else {
                 renderRecipesList();
             }
         }
-
-        window.addEventListener('DOMContentLoaded', async () => {
-
+window.addEventListener('DOMContentLoaded', async () => {
+            const dateInput = document.getElementById('order-date');
+            if (dateInput && !dateInput.value) {
+                dateInput.value = new Date().toISOString().split('T')[0];
+            }
             refreshAllViews();
 
             const { data: { session } } = await supabaseClient.auth.getSession();
@@ -1727,7 +1840,173 @@ let menuCategoryFilter = 'ALL';
                 grid.appendChild(card);
             });
         }
+function populateOrderRecipeSelect() {
+            const select = document.getElementById('order-recipe');
+            if (!select) return;
+            const currentVal = select.value;
+            select.innerHTML = recipes.map(r => {
+                const summary = calculateRecipeTotals(r, 1);
+                return `<option value="${r.id}" data-price="${summary.pricePerPieceTTC.toFixed(2)}">${r.name} (${summary.pricePerPieceTTC.toFixed(2)} €)</option>`;
+            }).join('');
+            if (currentVal && recipes.some(r => r.id === currentVal)) {
+                select.value = currentVal;
+            }
+            syncOrderPriceFromRecipe();
+        }
 
+        function syncOrderPriceFromRecipe() {
+            const select = document.getElementById('order-recipe');
+            const priceInput = document.getElementById('order-unit-price');
+            if (!select || !priceInput) return;
+            const opt = select.options[select.selectedIndex];
+            if (opt && opt.dataset.price) {
+                priceInput.value = opt.dataset.price;
+            }
+        }
+
+        async function addOrderEntry(e) {
+            e.preventDefault();
+            const select = document.getElementById('order-recipe');
+            const recipe = recipes.find(r => r.id === select.value);
+            const qty = Math.max(1, parseInt(document.getElementById('order-qty').value, 10) || 1);
+            const unitPrice = Math.max(0, parseFloat(document.getElementById('order-unit-price').value) || 0);
+            const date = document.getElementById('order-date').value;
+            const customer = document.getElementById('order-customer').value.trim();
+            const isSold = document.getElementById('order-is-sold').checked;
+            const isPaid = document.getElementById('order-is-paid').checked;
+
+            const newOrder = {
+                id: 'ord_' + Date.now(),
+                recipeId: recipe ? recipe.id : null,
+                recipeName: recipe ? recipe.name : 'Création',
+                qty,
+                unitPrice,
+                date,
+                customer,
+                sold: isSold,
+                paid: isPaid
+            };
+
+            const previous = structuredClone(orders);
+            orders.unshift(newOrder);
+
+            const saved = await persistChangesToSupabase();
+            if (!saved) {
+                orders = previous;
+                return;
+            }
+
+            document.getElementById('order-qty').value = '1';
+            document.getElementById('order-customer').value = '';
+            document.getElementById('order-is-sold').checked = false;
+            document.getElementById('order-is-paid').checked = false;
+            renderOrdersSection();
+        }
+
+        async function toggleOrderField(orderId, field) {
+            const idx = orders.findIndex(o => o.id === orderId);
+            if (idx === -1) return;
+            const previous = structuredClone(orders);
+            orders[idx][field] = !orders[idx][field];
+
+            const saved = await persistChangesToSupabase();
+            if (!saved) {
+                orders = previous;
+                return;
+            }
+            renderOrdersSection();
+        }
+
+        async function deleteOrderEntry(orderId) {
+            if (!confirm('Supprimer cette ligne de commande/vente ?')) return;
+            const previous = structuredClone(orders);
+            orders = orders.filter(o => o.id !== orderId);
+
+            const saved = await persistChangesToSupabase();
+            if (!saved) {
+                orders = previous;
+                return;
+            }
+            renderOrdersSection();
+        }
+
+        function formatOrderItemRow(order) {
+            const total = (Number(order.qty) || 0) * (Number(order.unitPrice) || 0);
+            const formattedDate = order.date ? new Date(order.date + 'T00:00:00').toLocaleDateString('fr-FR') : '-';
+
+            return `
+                <div class="p-3.5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-stone-50/70 transition-colors">
+                    <div class="space-y-0.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold text-sm text-stone-900">${order.qty} × ${order.recipeName}</span>
+                            <span class="text-xs font-extrabold text-amber-800">${total.toFixed(2)} €</span>
+                        </div>
+                        <div class="text-xs text-stone-500">
+                            <strong class="text-stone-700">${order.customer}</strong> • ${formattedDate}
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="toggleOrderField('${order.id}', 'sold')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${order.sold ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-amber-50'}">
+                            ${order.sold ? 'Vendu' : 'Marquer vendu'}
+                        </button>
+                        <button onclick="toggleOrderField('${order.id}', 'paid')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${order.paid ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-emerald-50'}">
+                            ${order.paid ? 'Payé' : 'Non payé'}
+                        </button>
+                        <button onclick="deleteOrderEntry('${order.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 text-xs" title="Supprimer">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderOrdersSection() {
+            populateOrderRecipeSelect();
+
+            const todoOrders = orders.filter(o => !o.sold);
+            const historyAll = orders.filter(o => o.sold);
+            const search = (document.getElementById('search-order-history')?.value || '').toLowerCase();
+            const historyFiltered = historyAll.filter(o =>
+                o.customer.toLowerCase().includes(search) || o.recipeName.toLowerCase().includes(search)
+            );
+
+            const soldPieces = historyAll.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+            const todoPieces = todoOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+
+            const paidAmount = orders
+                .filter(o => o.paid)
+                .reduce((sum, o) => sum + ((Number(o.qty) || 0) * (Number(o.unitPrice) || 0)), 0);
+
+            const unpaidAmount = orders
+                .filter(o => !o.paid)
+                .reduce((sum, o) => sum + ((Number(o.qty) || 0) * (Number(o.unitPrice) || 0)), 0);
+
+            document.getElementById('kpi-sold-pieces').textContent = soldPieces;
+            document.getElementById('kpi-todo-count').textContent = todoOrders.length;
+            document.getElementById('kpi-todo-pieces').textContent = `${todoPieces} pièce(s) en préparation`;
+            document.getElementById('kpi-paid-amount').textContent = `${paidAmount.toFixed(2)} €`;
+            document.getElementById('kpi-unpaid-amount').textContent = `${unpaidAmount.toFixed(2)} €`;
+            document.getElementById('todo-badge').textContent = todoOrders.length;
+
+            const todoContainer = document.getElementById('orders-todo-list');
+            const historyContainer = document.getElementById('orders-history-list');
+
+            todoContainer.innerHTML = todoOrders.length
+                ? todoOrders.map(formatOrderItemRow).join('')
+                : `<p class="p-6 text-center text-xs text-stone-400">Aucune pâtisserie à faire pour le moment.</p>`;
+
+            historyContainer.innerHTML = historyFiltered.length
+                ? historyFiltered.map(formatOrderItemRow).join('')
+                : `<p class="p-6 text-center text-xs text-stone-400">Aucune vente dans l'historique.</p>`;
+        }
+
+        function printRecipe() {
+            window.print();
+        }
+
+
+        
         function printRecipe() {
             window.print();
         }
