@@ -466,22 +466,14 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Nb de Pièces Base</label>
                         <input type="number" id="recipe-servings" min="1" value="10" required class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Marge Cible (%)</label>
-                        <input type="number" id="recipe-margin" min="0" max="95" value="70" required class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-stone-700 uppercase mb-1">TVA (%)</label>
-                        <select id="recipe-vat" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 outline-none">
-                            <option value="5.5">5.5 %</option>
-                            <option value="10">10.0 %</option>
-                            <option value="20">20.0 %</option>
-                        </select>
+                        <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Prix de vente / pièce (€)</label>
+                        <input type="number" id="recipe-sale-price" step="0.01" min="0" value="0.00" required placeholder="Ex: 3.50" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-amber-500 outline-none">
                     </div>
                 </div>
 
@@ -1315,11 +1307,8 @@ function renderIngredientsTable() {
 
             const scaledServings = recipe.servings * multiplier;
             const costPerPiece = scaledServings > 0 ? totalCost / scaledServings : 0;
-            const marginFraction = (recipe.margin || 70) / 100;
-            const recommendedSalesPriceHT = marginFraction < 1 ? totalCost / (1 - marginFraction) : totalCost;
-            const vatRate = (recipe.vat || 5.5) / 100;
-            const recommendedSalesPriceTTC = recommendedSalesPriceHT * (1 + vatRate);
-            const pricePerPieceTTC = scaledServings > 0 ? recommendedSalesPriceTTC / scaledServings : 0;
+            const unitSalePrice = Math.max(0, parseFloat(recipe.salePrice) || 0);
+            const totalSalePrice = unitSalePrice * scaledServings;
 
             const per100g = {
                 calories: totalWeight > 0 ? (totalCalories / totalWeight) * 100 : 0,
@@ -1337,7 +1326,7 @@ function renderIngredientsTable() {
             };
 
             return {
-                totalWeight, totalCost, costPerPiece, recommendedSalesPriceTTC, pricePerPieceTTC,
+                totalWeight, totalCost, costPerPiece, unitSalePrice, totalSalePrice,
                 totalCalories, totalProtein, totalCarbs, totalFat, per100g, perPortion, itemsWithDetails, scaledServings
             };
         }
@@ -1412,13 +1401,12 @@ function renderIngredientsTable() {
                         <span class="text-xl sm:text-2xl font-black text-amber-700">${data.costPerPiece.toFixed(2)} €</span>
                     </div>
                     <div class="p-4 bg-white rounded-xl border border-stone-200/80 shadow-sm">
-                        <span class="text-xs text-stone-500 font-medium block">Prix Conseil / Pièce (TTC)</span>
-                        <span class="text-xl sm:text-2xl font-black text-emerald-600">${data.pricePerPieceTTC.toFixed(2)} €</span>
+                        <span class="text-xs text-stone-500 font-medium block">Prix de Vente / Pièce</span>
+                        <span class="text-xl sm:text-2xl font-black text-emerald-600">${data.unitSalePrice.toFixed(2)} €</span>
                     </div>
                     <div class="p-4 bg-white rounded-xl border border-stone-200/80 shadow-sm">
-                        <span class="text-xs text-stone-500 font-medium block">CA Total Est. (TTC)</span>
-                        <span class="text-xl sm:text-2xl font-black text-stone-900">${data.recommendedSalesPriceTTC.toFixed(2)} €</span>
-                        <span class="text-[10px] text-stone-400">Marge: ${recipe.margin}% | TVA: ${recipe.vat}%</span>
+                        <span class="text-xs text-stone-500 font-medium block">Total Vente Fournée</span>
+                        <span class="text-xl sm:text-2xl font-black text-stone-900">${data.totalSalePrice.toFixed(2)} €</span>
                     </div>
                 </div>
 
@@ -1567,8 +1555,7 @@ function renderIngredientsTable() {
                     document.getElementById('recipe-name').value = recipe.name;
                     document.getElementById('recipe-category').value = recipe.category;
                     document.getElementById('recipe-servings').value = recipe.servings;
-                    document.getElementById('recipe-margin').value = recipe.margin || 70;
-                    document.getElementById('recipe-vat').value = recipe.vat || 5.5;
+                    document.getElementById('recipe-sale-price').value = (Number(recipe.salePrice) || 0).toFixed(2);
                     document.getElementById('recipe-baking').value = recipe.baking || '';
                     document.getElementById('recipe-instructions').value = recipe.instructions || '';
                     recipe.items.forEach(item => addIngredientRowToForm(item.ingredientId, item.quantity));
@@ -1577,6 +1564,7 @@ function renderIngredientsTable() {
                 document.getElementById('modal-recipe-title').innerHTML = '<i class="fa-solid fa-book-open text-amber-500"></i><span> Créer une Nouvelle Recette</span>';
                 document.getElementById('recipe-id').value = '';
                 form.reset();
+                document.getElementById('recipe-sale-price').value = '0.00';
                 addIngredientRowToForm();
                 addIngredientRowToForm();
             }
@@ -1641,8 +1629,7 @@ function renderIngredientsTable() {
                 name: document.getElementById('recipe-name').value.trim(),
                 category: document.getElementById('recipe-category').value,
                 servings: parseInt(document.getElementById('recipe-servings').value) || 1,
-                margin: parseFloat(document.getElementById('recipe-margin').value) || 70,
-                vat: parseFloat(document.getElementById('recipe-vat').value) || 5.5,
+                salePrice: Math.max(0, parseFloat(document.getElementById('recipe-sale-price').value) || 0),
                 baking: document.getElementById('recipe-baking').value.trim(),
                 instructions: document.getElementById('recipe-instructions').value.trim(),
                 items
@@ -1808,7 +1795,7 @@ let menuCategoryFilter = 'ALL';
                                 ${recipe.category}
                             </span>
                             <span class="px-3 py-1 rounded-xl text-sm font-black bg-stone-900/90 text-amber-300 shadow-md">
-                                ${summary.pricePerPieceTTC.toFixed(2)} €
+                                ${summary.unitSalePrice.toFixed(2)} €
                             </span>
                             <i class="fa-solid ${style.icon} text-white/20 text-6xl absolute -right-2 -bottom-3 group-hover:scale-110 transition-transform"></i>
                         </div>
@@ -1846,7 +1833,7 @@ function populateOrderRecipeSelect() {
             const currentVal = select.value;
             select.innerHTML = recipes.map(r => {
                 const summary = calculateRecipeTotals(r, 1);
-                return `<option value="${r.id}" data-price="${summary.pricePerPieceTTC.toFixed(2)}">${r.name}</option>`;
+                return `<option value="${r.id}" data-price="${summary.unitSalePrice.toFixed(2)}">${r.name}</option>`;
             }).join('');
             if (currentVal && recipes.some(r => r.id === currentVal)) {
                 select.value = currentVal;
