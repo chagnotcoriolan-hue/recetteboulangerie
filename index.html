@@ -1846,7 +1846,7 @@ function populateOrderRecipeSelect() {
             const currentVal = select.value;
             select.innerHTML = recipes.map(r => {
                 const summary = calculateRecipeTotals(r, 1);
-                return `<option value="${r.id}" data-price="${summary.pricePerPieceTTC.toFixed(2)}">${r.name} (${summary.pricePerPieceTTC.toFixed(2)} €)</option>`;
+                return `<option value="${r.id}" data-price="${summary.pricePerPieceTTC.toFixed(2)}">${r.name}</option>`;
             }).join('');
             if (currentVal && recipes.some(r => r.id === currentVal)) {
                 select.value = currentVal;
