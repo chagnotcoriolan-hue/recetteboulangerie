@@ -1596,7 +1596,7 @@ div.innerHTML = `
     </select>
     <div class="flex items-center gap-2 w-full sm:w-auto">
         <div class="relative flex-1 sm:w-32">
-            <input type="number" step="1" min="1" value="${quantity}" placeholder="Qté" class="recipe-ing-qty w-full p-2 pr-14 bg-white border border-stone-200 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+           <input type="text" inputmode="decimal" value="${quantity}" placeholder="Qté" class="recipe-ing-qty w-full p-2 pr-14 bg-white border border-stone-200 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 outline-none">
             <span class="absolute right-2 top-2.5 text-[11px] font-bold text-stone-400">g/ml/pce</span>
         </div>
         <button type="button" onclick="document.getElementById('${rowId}').remove()" class="text-stone-400 hover:text-red-500 p-2 flex-shrink-0">
