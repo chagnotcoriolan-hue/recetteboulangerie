@@ -473,7 +473,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-stone-700 uppercase mb-1">Prix de vente / pièce (€)</label>
-                        <input type="number" id="recipe-sale-price" step="0.01" min="0" value="0.00" required class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-amber-500 outline-none">
+                       <input type="text" inputmode="decimal" id="recipe-sale-price" value="0.00" required placeholder="Ex: 3.50 ou 3,50" class="w-full p-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-amber-500 outline-none">
                     </div>
                 </div>
 
@@ -1607,14 +1607,25 @@ div.innerHTML = `
             container.appendChild(div);
         }
 
+
+            function parseDecimalInput(val) {
+            if (typeof val === 'number') return val;
+            const cleaned = String(val ?? '').trim().replace(/\s+/g, '').replace(',', '.');
+            const num = parseFloat(cleaned);
+            return Number.isFinite(num) ? num : NaN;
+            }
+
+
+        
         async function saveRecipe(e) {
             e.preventDefault();
             const id = document.getElementById('recipe-id').value;
             const rows = document.querySelectorAll('#recipe-ingredients-inputs > div');
             const items = [];
+            
             rows.forEach(row => {
                 const ingId = row.querySelector('.recipe-ing-select').value;
-                const qty = parseFloat(row.querySelector('.recipe-ing-qty').value);
+                const qty = parseDecimalInput(row.querySelector('.recipe-ing-qty').value);
                 if (ingId && !isNaN(qty) && qty > 0) {
                     items.push({ ingredientId: ingId, quantity: qty });
                 }
@@ -1625,6 +1636,14 @@ div.innerHTML = `
                 return;
             }
 
+            const rawPrice = document.getElementById('recipe-sale-price').value;
+    const salePrice = parseDecimalInput(rawPrice);
+
+    if (Number.isNaN(salePrice) || salePrice < 0) {
+        alert('Veuillez saisir un prix valide (ex: 3.50 ou 3,50).');
+        return;
+    }
+            
             const newRecipe = {
                 id: id || 'r_' + Date.now(),
                 name: document.getElementById('recipe-name').value.trim(),
